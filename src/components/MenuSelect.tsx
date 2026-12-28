@@ -7,6 +7,7 @@ type Option = { value: string; label: string; dot?: string };
 /** A small Notion-style menu: a quiet trigger that opens a light list. */
 export function MenuSelect({
   label,
+  title,
   options,
   value,
   onPick,
@@ -18,6 +19,8 @@ export function MenuSelect({
   triggerClassName = "h-8 rounded-lg px-2.5 text-sm hover:bg-muted",
 }: {
   label: React.ReactNode;
+  /** A short line at the top of the menu saying what picking does. */
+  title?: string;
   options: Option[];
   value?: string;
   onPick: (value: string) => void;
@@ -59,6 +62,7 @@ export function MenuSelect({
         </button>
       </PopoverTrigger>
       <PopoverContent align={align} side={side} sideOffset={8} className="w-60 rounded-xl p-1.5">
+        {title && <p className="px-2.5 pb-1 pt-1.5 text-xs text-muted-foreground">{title}</p>}
         {search !== undefined && (
           <input
             autoFocus

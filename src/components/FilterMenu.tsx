@@ -105,7 +105,8 @@ function FieldPicker({
           />
         ) : (
           <>
-            <SearchBox value={query} onChange={setQuery} placeholder="Filter by…" />
+            <p className="px-2.5 pb-1 pt-1.5 text-xs text-muted-foreground">Show only leads by</p>
+            <SearchBox value={query} onChange={setQuery} placeholder="Search fields" />
             <ul className="mt-1 max-h-72 overflow-y-auto">
               {fields
                 .filter((f) => f.label.toLowerCase().includes(query.toLowerCase()))

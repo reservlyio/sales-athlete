@@ -447,7 +447,8 @@ function LeadsPage() {
                   <>
                     <MenuSelect
                       side="top"
-                      label="Stage"
+                      label="Set stage"
+                      title={`Change the stage of ${selected.size} lead${selected.size === 1 ? "" : "s"} to`}
                       options={DEAL_STAGES.map((st) => ({ value: st.value, label: st.label, dot: STAGE_DOT[st.value] }))}
                       onPick={(v) => bulkUpdate.mutate({ deal_stage: v })}
                       disabled={bulkUpdate.isPending}
@@ -455,10 +456,11 @@ function LeadsPage() {
                     />
                     <MenuSelect
                       side="top"
-                      label="Called"
+                      label="Mark"
+                      title={`Mark ${selected.size} lead${selected.size === 1 ? "" : "s"} as`}
                       options={[
-                        { value: "yes", label: "Mark called", dot: "bg-success" },
-                        { value: "no", label: "Mark not called", dot: "bg-muted-foreground/50" },
+                        { value: "yes", label: "Called", dot: "bg-success" },
+                        { value: "no", label: "Not called", dot: "bg-muted-foreground/50" },
                       ]}
                       onPick={(v) => bulkUpdate.mutate({ called: v === "yes" })}
                       disabled={bulkUpdate.isPending}
@@ -466,7 +468,8 @@ function LeadsPage() {
                     />
                     <MenuSelect
                       side="top"
-                      label="Batch"
+                      label="Move to batch"
+                      title={`Move ${selected.size} lead${selected.size === 1 ? "" : "s"} to`}
                       options={(batchesQ.data ?? []).map((b) => ({ value: b, label: b }))}
                       search="Find or name a batch"
                       createLabel={(t) => `New batch "${t}"`}
