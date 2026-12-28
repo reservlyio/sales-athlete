@@ -51,11 +51,11 @@ function applyFilters<Q extends { eq: (...a: any[]) => Q; ilike: (...a: any[]) =
 }
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: "all", label: "All Leads" },
-  { id: "followups", label: "Follow Ups" },
+  { id: "all", label: "All leads" },
+  { id: "followups", label: "Follow-ups" },
   { id: "called", label: "Called" },
   { id: "contacted", label: "Contacted" },
-  { id: "meeting", label: "Meeting Booked" },
+  { id: "meeting", label: "Meeting booked" },
   { id: "analytics", label: "Analytics" },
 ];
 
@@ -260,7 +260,7 @@ function LeadsPage() {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Moved back to All Leads");
+      toast.success("Moved back to All leads");
       qc.invalidateQueries({ queryKey: ["leads-list"] });
       qc.invalidateQueries({ queryKey: ["leads-total"] });
       qc.invalidateQueries({ queryKey: ["leads-due-count"] });
