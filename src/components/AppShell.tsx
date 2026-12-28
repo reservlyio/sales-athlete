@@ -23,12 +23,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen pb-20 md:pb-0 md:pl-60">
       {/* Desktop sidebar */}
-      <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-60 border-r border-border bg-card flex-col p-4">
-        <div className="mb-8 px-2">
-          <div className="text-xs uppercase tracking-widest text-muted-foreground">Sales OS</div>
-          <div className="text-lg font-bold">Command Center</div>
+      <aside className="hidden md:flex fixed left-0 top-0 bottom-0 w-60 border-r border-border bg-[hsl(260_18%_98%)] flex-col p-4">
+        <div className="mb-8 flex items-center gap-2 px-2">
+          <span className="inline-flex size-7 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Phone className="size-4" />
+          </span>
+          <span className="text-base font-bold">Sales Athlete</span>
         </div>
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-col gap-0.5">
           {links.map((l) => {
             const active = l.to === "/" ? pathname === "/" : pathname.startsWith(l.to);
             const Icon = l.icon;
@@ -36,11 +38,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={l.to}
                 to={l.to}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-md text-base font-medium transition-colors ${
+                className={`flex h-9 items-center gap-2.5 px-3 rounded-lg text-sm transition-colors ${
                   active ? "bg-secondary text-secondary-foreground font-semibold" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                <Icon className="size-5" />
+                <Icon className="size-4" />
                 {l.label}
               </Link>
             );
@@ -48,9 +50,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </nav>
         <button
           onClick={handleSignOut}
-          className="mt-auto flex items-center gap-3 px-4 py-2.5 rounded-md text-base font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="mt-auto flex h-9 items-center gap-2.5 px-3 rounded-lg text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
         >
-          <LogOut className="size-5" />
+          <LogOut className="size-4" />
           Sign out
         </button>
       </aside>
@@ -64,7 +66,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             return (
               <Link key={l.to} to={l.to} className="flex flex-col items-center justify-center">
                 <span
-                  className={`inline-flex flex-col items-center gap-0.5 rounded-full px-5 py-2 text-[10px] font-medium transition-colors ${
+                  className={`inline-flex flex-col items-center gap-0.5 rounded-full px-5 py-2 text-[11px] font-medium transition-colors ${
                     active ? "bg-secondary text-secondary-foreground" : "text-muted-foreground"
                   }`}
                 >

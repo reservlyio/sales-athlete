@@ -34,7 +34,7 @@ export function LeadsTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[1180px] text-sm">
-        <thead className="bg-muted/30 text-left text-[11px] uppercase tracking-wider text-muted-foreground">
+        <thead className="bg-muted/30 text-left text-[11px] text-muted-foreground">
           <tr>
             <th className="w-10 px-3 py-3">
               <Checkbox
@@ -93,7 +93,7 @@ export function LeadsTable({
                             ? "Couldn't confirm from the phone number (toll-free or non-US) — using the saved address instead, which may not match where the line actually rings."
                             : undefined
                         }
-                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${
+                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${
                           callStatus.source === "address"
                             ? "bg-warning/15 text-warning border border-dashed border-warning/40"
                             : "bg-muted text-muted-foreground"
@@ -104,7 +104,7 @@ export function LeadsTable({
                         {callStatus.source === "address" ? " · unverified" : ""}
                       </span>
                       <span
-                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
                           callStatus.isOpenNow ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
                         }`}
                       >
@@ -113,7 +113,7 @@ export function LeadsTable({
                     </div>
                   )}
                   {tab === "all" && !callStatus.timezone && (
-                    <span className="mt-1.5 text-[10px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 bg-muted/50 text-muted-foreground/60">
+                    <span className="mt-1.5 text-[11px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 bg-muted/50 text-muted-foreground/60">
                       <Clock className="size-3" /> Unknown time
                     </span>
                   )}
@@ -139,11 +139,11 @@ export function LeadsTable({
                   {l.batch ? <span className="block truncate text-xs" title={l.batch}>{l.batch}</span> : "—"}
                 </td>
                 <td className="px-3 py-3 align-top whitespace-nowrap">
-                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${stageColor}`}>{stageLabel}</span>
+                  <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${stageColor}`}>{stageLabel}</span>
                 </td>
                 <td className="px-3 py-3 align-top whitespace-nowrap">
                   {fuBadge ? (
-                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${fuBadge.color}`}>
+                    <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${fuBadge.color}`}>
                       <CalendarClock className="size-3" /> {fuBadge.label}
                     </span>
                   ) : "—"}
@@ -154,7 +154,7 @@ export function LeadsTable({
                       type="button"
                       onClick={() => (tab === "called" && l.called ? onUndoCall(l) : onOpenCall(l))}
                       title={tab === "called" && l.called ? "Undo call — move back to All Leads" : "Go to lead and log a call"}
-                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-all ${
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
                         l.called ? "bg-success/10 border-success/30 text-success" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                       }`}
                     >
@@ -163,7 +163,7 @@ export function LeadsTable({
                     <button
                       type="button"
                       onClick={() => onToggleEmail(l)}
-                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-all ${
+                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
                         l.email_sent ? "bg-blue-600/10 border-blue-600/30 text-blue-700" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                       }`}
                     >

@@ -192,7 +192,7 @@ function LeadDetail() {
         <div className="flex items-center gap-6">
           <div className="text-left shrink-0">
             <div className="font-semibold text-sm stat-num">{fmtDate(lead.last_contact_date)}</div>
-            <div className="text-[10px] uppercase tracking-wide text-muted-foreground mt-0.5">Last contact</div>
+            <div className="text-[11px] text-muted-foreground mt-0.5">Last contact</div>
           </div>
           <div className="flex-1 h-px bg-border" />
           <FollowUpEditor
@@ -371,7 +371,7 @@ function LogCallPanel({ lead, onLogged, autoOpen }: { lead: Lead; onLogged: () =
                 key={r}
                 type="button"
                 onClick={() => { setResult(r); if (r !== "Objection/Not Interested") setObjectionSource(null); }}
-                className={`text-xs py-4 px-3 rounded-2xl border font-medium leading-normal transition-all ${
+                className={`text-xs py-4 px-3 rounded-2xl border font-medium leading-normal transition-colors ${
                   result === r ? "bg-primary text-primary-foreground border-primary" : "bg-muted/50 border-border text-foreground/80 hover:text-foreground hover:bg-muted"
                 }`}
               >
@@ -388,7 +388,7 @@ function LogCallPanel({ lead, onLogged, autoOpen }: { lead: Lead; onLogged: () =
                     key={s.value}
                     type="button"
                     onClick={() => setObjectionSource(s.value)}
-                    className={`text-xs py-3 px-3 rounded-2xl border font-medium transition-all ${
+                    className={`text-xs py-3 px-3 rounded-2xl border font-medium transition-colors ${
                       objectionSource === s.value ? "bg-primary text-primary-foreground border-primary" : "bg-muted/50 border-border text-foreground/80 hover:text-foreground hover:bg-muted"
                     }`}
                   >
@@ -401,7 +401,7 @@ function LogCallPanel({ lead, onLogged, autoOpen }: { lead: Lead; onLogged: () =
           <button
             type="button"
             onClick={() => setResult("Meeting Booked")}
-            className={`w-full text-xs py-4 px-4 rounded-2xl border font-medium transition-all ${
+            className={`w-full text-xs py-4 px-4 rounded-2xl border font-medium transition-colors ${
               result === "Meeting Booked"
                 ? "bg-success text-white border-success"
                 : "bg-success/10 border-success/40 text-success/80 hover:text-success hover:bg-success/20"
@@ -500,7 +500,7 @@ function FollowUpEditor({ value, onChange }: { value: string | null; onChange: (
       <PopoverTrigger asChild>
         <button type="button" className="text-right shrink-0 group">
           <div className="font-semibold text-sm stat-num group-hover:text-primary transition-colors">{fmtDate(value)}</div>
-          <div className="text-[10px] uppercase tracking-wide text-muted-foreground mt-0.5">Next follow-up</div>
+          <div className="text-[11px] text-muted-foreground mt-0.5">Next follow-up</div>
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="end">

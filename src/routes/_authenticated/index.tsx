@@ -1,15 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { todayISO, fmtDate } from "@/lib/crm";
-import { Flame, Trophy, Target, Phone, UserCheck, ListTodo } from "lucide-react";
+import { Flame, Trophy, Phone, UserCheck, ListTodo } from "lucide-react";
 import { tbilisiTodayISO, tbilisiWeekStartISO } from "@/lib/tbilisi";
 import { countDialsToday, countOwnerConversations } from "@/lib/daily-numbers";
 
 export const Route = createFileRoute("/_authenticated/")({
-  head: () => ({ meta: [{ title: "Today — Sales Command Center" }] }),
+  head: () => ({ meta: [{ title: "Today · Sales Athlete" }] }),
   component: Dashboard,
 });
 
@@ -142,100 +142,107 @@ function Dashboard() {
   const diff = stats.thisWeek - stats.lastWeek;
   const newRecord = stats.thisWeek > stats.lastWeek && stats.thisWeek > 0;
 
+  const fmt = (n: number) => n.toLocaleString("en-US");
+  const ticks = Math.min(goal, 200);
+  const filled = Math.min(ticks, Math.round((dialsToday / Math.max(goal, 1)) * ticks));
+
   return (
     <AppShell>
-      <header className="mb-6">
-        <div className="text-xs uppercase tracking-widest text-muted-foreground">
-          {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
+      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+          </p>
+          <h1 className="mt-1 text-3xl md:text-4xl font-bold">Today</h1>
         </div>
-        <h1 className="text-3xl md:text-4xl font-bold mt-1">Today's mission</h1>
+        <Link
+          to="/leads"
+          className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground transition-[transform,background-color] duration-150 hover:bg-primary/90 active:scale-[0.97]"
+        >
+          <Phone className="size-4" /> Start calling
+        </Link>
       </header>
 
-      {/* Target */}
-      <section className="bg-card rounded-xl p-5 border border-border mb-4">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Target className="size-4" /> Today's calls
-          </div>
-          <Link to="/settings" className="text-xs text-muted-foreground hover:text-primary">
-            Goal: {goal}
+      {/* The one moment: today's dials as a call sheet of {goal} marks */}
+      <section className="mb-4 rounded-2xl border border-border bg-card p-6 md:p-8">
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <span>Calls today</span>
+          <Link to="/settings" className="hover:text-foreground transition-colors">
+            Goal {fmt(goal)}
           </Link>
         </div>
-        <div className="flex items-baseline gap-2 mb-3">
-          <span className="stat-num text-5xl md:text-6xl font-bold text-primary">{dialsToday}</span>
-          <span className="stat-num text-2xl text-muted-foreground">/ {goal}</span>
-          <span className="ml-auto text-sm text-muted-foreground stat-num">{pct}%</span>
+        <div className="mt-4 flex items-baseline gap-2">
+          <span className="stat-num text-6xl md:text-7xl font-bold text-primary">{fmt(dialsToday)}</span>
+          <span className="stat-num text-2xl text-muted-foreground">of {fmt(goal)}</span>
+          <span className="ml-auto stat-num text-sm text-muted-foreground">{pct}%</span>
         </div>
-        <div className="progress-track">
-          <div className="progress-fill" style={{ width: `${pct}%` }} />
+        <div
+          className="mt-6 grid gap-1"
+          style={{ gridTemplateColumns: `repeat(${Math.min(ticks, 50)}, minmax(0, 1fr))` }}
+          role="progressbar"
+          aria-valuenow={dialsToday}
+          aria-valuemax={goal}
+          aria-label="Calls today"
+        >
+          {Array.from({ length: ticks }, (_, i) => (
+            <span key={i} className={`h-4 rounded-[2px] ${i < filled ? "bg-primary" : "bg-muted"}`} />
+          ))}
         </div>
-        {dialsToday >= goal && (
-          <div className="mt-3 text-sm text-success font-semibold">✓ Goal hit — streak secured.</div>
-        )}
+        {dialsToday >= goal && <p className="mt-4 text-sm font-semibold text-success">Goal reached. The streak continues.</p>}
       </section>
 
-      {/* Owner conversations + leads left */}
-      <div className="grid grid-cols-2 gap-3 md:gap-4 mb-4">
-        <section className="bg-card rounded-xl p-5 border border-border">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-            <UserCheck className="size-4" /> Owner conversations this week
+      {/* Compact numbers */}
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <Stat icon={UserCheck} label="Owner conversations" value={fmt(ownerTalks)} meta={`of ${OWNER_TALKS_WEEKLY_GOAL} this week`}>
+          <div className="progress-track mt-4 !h-1.5">
+            <div className="h-full rounded-full bg-foreground/70" style={{ width: `${ownerPct}%` }} />
           </div>
-          <div className="flex items-baseline gap-2 mb-3">
-            <span className="stat-num text-4xl font-bold text-primary">{ownerTalks}</span>
-            <span className="stat-num text-xl text-muted-foreground">/ {OWNER_TALKS_WEEKLY_GOAL}</span>
-          </div>
-          <div className="progress-track">
-            <div className="progress-fill" style={{ width: `${ownerPct}%` }} />
-          </div>
-          <div className="text-[11px] text-muted-foreground mt-2">Counts "Talked to owner" and "Transferred" calls, Mon–Sun.</div>
-        </section>
-        <section className="bg-card rounded-xl p-5 border border-border">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-            <ListTodo className="size-4" /> Leads left to call
-          </div>
-          <div className="stat-num text-4xl font-bold">{leftToCallQ.data ?? "…"}</div>
-          <Link to="/leads" className="text-xs text-muted-foreground hover:text-primary mt-1 inline-block">Open leads →</Link>
-        </section>
+        </Stat>
+        <Stat icon={ListTodo} label="Left to call" value={leftToCallQ.data == null ? "…" : fmt(leftToCallQ.data)}>
+          <Link to="/leads" className="mt-1 inline-block text-sm text-muted-foreground hover:text-foreground transition-colors">
+            Open leads →
+          </Link>
+        </Stat>
+        <Stat icon={Flame} label="Streak" value={fmt(stats.streak)} meta={stats.streak === 1 ? "day at goal" : "days at goal"} />
+        <Stat
+          icon={Trophy}
+          label="Calls this week"
+          value={fmt(stats.thisWeek)}
+          meta={
+            diff === 0
+              ? `Same as last week (${fmt(stats.lastWeek)})`
+              : `${diff > 0 ? "+" : "−"}${fmt(Math.abs(diff))} vs last week${newRecord ? " · best so far" : ""}`
+          }
+          metaTone={diff > 0 ? "text-success" : diff < 0 ? "text-destructive" : undefined}
+        />
       </div>
-
-      {/* Streak + week */}
-      <div className="grid grid-cols-2 gap-3 md:gap-4 mb-16">
-        <div className="bg-card rounded-xl p-5 border border-border">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-            <Flame className="size-4 text-streak" /> Current streak
-          </div>
-          <div className="stat-num text-4xl font-bold text-streak">{stats.streak}</div>
-          <div className="text-xs text-muted-foreground mt-1">{stats.streak === 1 ? "day" : "days"}</div>
-        </div>
-        <div className="bg-card rounded-xl p-5 border border-border">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-            <Trophy className="size-4 text-warning" /> This week
-          </div>
-          <div className="stat-num text-4xl font-bold">{stats.thisWeek}</div>
-          <div className="text-xs text-muted-foreground mt-1 stat-num">
-            Last: {stats.lastWeek}{" "}
-            {diff !== 0 && (
-              <span className={diff > 0 ? "text-success" : "text-destructive"}>
-                ({diff > 0 ? "+" : ""}
-                {diff})
-              </span>
-            )}
-          </div>
-          {newRecord && <div className="mt-2 text-xs font-bold text-warning">🏆 New record</div>}
-        </div>
-      </div>
-
-      {/* Dial CTA */}
-      <Link
-        to="/leads"
-        className="group flex items-center justify-center gap-2 mb-4 rounded-full px-5 py-3.5 bg-primary text-primary-foreground font-bold shadow-lg shadow-primary/30 hover:shadow-primary/50 hover:scale-[1.01] active:scale-[0.99] transition-all"
-      >
-        <Flame className="size-6 shrink-0 group-hover:animate-pulse" />
-        <span className="flex flex-col items-start leading-tight">
-          <span className="text-sm">Start Dialing</span>
-          <span className="text-xs font-semibold text-primary-foreground/90">Let's crush today →</span>
-        </span>
-      </Link>
     </AppShell>
+  );
+}
+
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  meta,
+  metaTone,
+  children,
+}: {
+  icon: typeof Flame;
+  label: string;
+  value: string;
+  meta?: string;
+  metaTone?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <section className="rounded-2xl border border-border bg-card p-5">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Icon className="size-4" /> {label}
+      </div>
+      <div className="mt-3 stat-num text-3xl font-bold">{value}</div>
+      {meta && <p className={`mt-1 text-sm stat-num ${metaTone ?? "text-muted-foreground"}`}>{meta}</p>}
+      {children}
+    </section>
   );
 }

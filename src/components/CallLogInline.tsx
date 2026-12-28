@@ -108,7 +108,7 @@ export function CallLogInline({
         <div className="px-4 pt-3 flex items-center gap-2 flex-wrap">
           <button
             onClick={copyPhone}
-            className="stat-num text-sm font-semibold tracking-wide bg-muted/40 hover:bg-muted rounded-lg px-3 py-1.5 inline-flex items-center gap-2"
+            className="stat-num text-sm font-semibold bg-muted/40 hover:bg-muted rounded-lg px-3 py-1.5 inline-flex items-center gap-2"
             title="Tap to copy"
           >
             {lead.phone}
@@ -125,7 +125,7 @@ export function CallLogInline({
 
       <div className="px-4 py-4 space-y-5">
         <div>
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Call result</label>
+          <label className="text-xs text-muted-foreground font-semibold">Call result</label>
           <div className="mt-2 space-y-2">
             <div className="grid grid-cols-2 gap-2">
               {CALL_RESULTS.slice(0, -1).map((r) => (
@@ -133,7 +133,7 @@ export function CallLogInline({
                   key={r}
                   type="button"
                   onClick={() => { setResult(r); if (r !== "Objection/Not Interested") setObjectionSource(null); }}
-                  className={`text-xs py-3 px-3 rounded-xl border font-bold transition-all leading-tight ${
+                  className={`text-xs py-3 px-3 rounded-xl border font-bold transition-colors leading-tight ${
                     result === r
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-muted/30 border-border text-foreground hover:border-primary/50"
@@ -146,7 +146,7 @@ export function CallLogInline({
             <button
               type="button"
               onClick={() => setResult("Meeting Booked")}
-              className={`w-full text-sm py-3 px-4 rounded-xl border font-bold transition-all ${
+              className={`w-full text-sm py-3 px-4 rounded-xl border font-bold transition-colors ${
                 result === "Meeting Booked"
                   ? "bg-success text-white border-success"
                   : "bg-success/10 border-success/40 text-success hover:bg-success/20 hover:border-success/60"
@@ -157,14 +157,14 @@ export function CallLogInline({
           </div>
           {result === "Objection/Not Interested" && (
             <div className="mt-2">
-              <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Came from</label>
+              <label className="text-xs text-muted-foreground font-semibold">Came from</label>
               <div className="grid grid-cols-2 gap-2 mt-1">
                 {OBJECTION_SOURCES.map((s) => (
                   <button
                     key={s.value}
                     type="button"
                     onClick={() => setObjectionSource(s.value)}
-                    className={`text-xs py-2.5 px-3 rounded-xl border font-bold transition-all ${
+                    className={`text-xs py-2.5 px-3 rounded-xl border font-bold transition-colors ${
                       objectionSource === s.value
                         ? "bg-primary text-primary-foreground border-primary"
                         : "bg-muted/30 border-border text-foreground hover:border-primary/50"
@@ -179,8 +179,8 @@ export function CallLogInline({
         </div>
 
         <div>
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
-            Notes <Sparkles className="size-3 text-primary" /> <span className="text-[10px] normal-case tracking-normal text-muted-foreground">AI auto-detects follow-up dates</span>
+          <label className="text-xs text-muted-foreground font-semibold flex items-center gap-1">
+            Notes <Sparkles className="size-3 text-primary" /> <span className="text-[11px] normal-case tracking-normal text-muted-foreground">AI auto-detects follow-up dates</span>
           </label>
           <textarea
             value={notes}
@@ -201,7 +201,7 @@ export function CallLogInline({
         </div>
 
         <div>
-          <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Follow-up date (optional)</label>
+          <label className="text-xs text-muted-foreground font-semibold">Follow-up date (optional)</label>
           <div className="mt-2">
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>

@@ -70,7 +70,7 @@ function CallsPage() {
         <div className="text-sm text-muted-foreground">Loading…</div>
       ) : grouped.size === 0 ? (
         <div className="bg-card border border-border rounded-xl p-10 text-center text-sm text-muted-foreground">
-          {search.trim() ? "No calls match your search." : "No calls logged yet. Get out there. 📞"}
+          {search.trim() ? "No calls match your search." : "No calls logged yet. They show up here after your first call."}
         </div>
       ) : (
         <div className="space-y-5">

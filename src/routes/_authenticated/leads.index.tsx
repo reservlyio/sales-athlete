@@ -318,7 +318,7 @@ function LeadsPage() {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold">Leads</h1>
           <p className="text-xs text-muted-foreground stat-num">
-            {totalQ.data ?? "…"} total in pipeline
+            {totalQ.data == null ? "…" : totalQ.data.toLocaleString("en-US")} leads
           </p>
         </div>
         <div className="flex gap-2">
@@ -345,15 +345,15 @@ function LeadsPage() {
         </div>
       </header>
 
-      <div className="flex gap-0.5 mb-10 bg-muted rounded-full px-2 py-1.5 overflow-x-auto no-scrollbar">
+      <div className="flex gap-6 mb-6 border-b border-border overflow-x-auto no-scrollbar">
         {TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`md:flex-1 whitespace-nowrap px-5 py-2 rounded-full text-sm font-medium transition-all ${
+            className={`-mb-px whitespace-nowrap border-b-2 py-3 text-sm transition-colors ${
               tab === t.id
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted-foreground/10"
+                ? "border-primary font-semibold text-foreground"
+                : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             {t.id === "analytics" ? (
@@ -362,7 +362,7 @@ function LeadsPage() {
               <span className="inline-flex items-center gap-1.5">
                 {t.label}
                 {(dueCountQ.data ?? 0) > 0 && (
-                  <span className={`text-[10px] stat-num font-bold rounded-full px-1.5 py-0.5 ${tab === t.id ? "bg-primary-foreground/20 text-primary-foreground" : "bg-destructive/20 text-destructive"}`}>
+                  <span className={`text-xs stat-num font-semibold rounded-md px-1.5 py-0.5 ${tab === t.id ? "bg-secondary text-secondary-foreground" : "bg-destructive/10 text-destructive"}`}>
                     {dueCountQ.data}
                   </span>
                 )}
@@ -378,43 +378,43 @@ function LeadsPage() {
         <AnalyticsView />
       ) : (
         <>
-          <div className="flex gap-2 mb-3">
-            <div className="relative flex-1">
+          <div className="flex flex-wrap items-start gap-2 mb-3">
+            <div className="relative w-full sm:w-72">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search company, phone, email…"
-                className="w-full bg-card border border-border rounded-md pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-primary"
+                placeholder="Search"
+                className="w-full bg-card border border-border rounded-lg pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:border-primary"
               />
             </div>
-            <div className="relative">
+            <div className="flex-1">
+              <FilterMenu
+                fields={filterFields}
+                values={filters as unknown as Record<string, string>}
+                onChange={(key, value) => setFilter(key as keyof Filters, value as never)}
+                onClear={() => setFilters(NO_FILTERS)}
+              />
+            </div>
+            <label className="relative inline-flex items-center gap-2 text-sm text-muted-foreground">
+              Rows
               <select
                 value={limit}
                 onChange={(e) => setLimit(Number(e.target.value))}
-                className="appearance-none bg-card border border-border rounded-md pl-3 pr-7 py-2 text-sm focus:outline-none focus:border-primary"
+                className="appearance-none bg-card border border-border rounded-lg pl-3 pr-7 py-1.5 text-sm text-foreground focus:outline-none focus:border-primary"
               >
                 {[25, 50, 100, 200].map((n) => (
                   <option key={n} value={n}>{n}</option>
                 ))}
               </select>
               <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            </div>
-          </div>
-
-          <div className="mb-3">
-            <FilterMenu
-              fields={filterFields}
-              values={filters as unknown as Record<string, string>}
-              onChange={(key, value) => setFilter(key as keyof Filters, value as never)}
-              onClear={() => setFilters(NO_FILTERS)}
-            />
+            </label>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-xs text-muted-foreground stat-num">
-            <span>Total leads: <b className="text-foreground">{totalQ.data ?? "…"}</b></span>
-            <span>Showing: <b className="text-foreground">{displayList.length}</b></span>
-            <span>Selected: <b className="text-foreground">{selected.size}</b></span>
+            <span>Total <b className="text-foreground">{totalQ.data == null ? "…" : totalQ.data.toLocaleString("en-US")}</b></span>
+            <span>Showing <b className="text-foreground">{displayList.length.toLocaleString("en-US")}</b></span>
+            <span>Selected <b className="text-foreground">{selected.size}</b></span>
           </div>
 
           {selected.size > 0 && (
@@ -532,11 +532,11 @@ function LeadsPage() {
                                 const label = effectiveStage === "called_only" ? "Called" : (STAGE_LABEL[effectiveStage] ?? effectiveStage);
                                 const color = effectiveStage === "called_only" ? "bg-accent text-accent-foreground" : (STAGE_COLOR[effectiveStage] || "");
                                 return (
-                                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${color}`}>{label}</span>
+                                  <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${color}`}>{label}</span>
                                 );
                               })()}
                               {showFuBadge && fuBadge && (
-                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${fuBadge.color}`}>
+                                <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${fuBadge.color}`}>
                                   <CalendarClock className="size-3" /> {fuBadge.label}
                                 </span>
                               )}
@@ -548,7 +548,7 @@ function LeadsPage() {
                                         ? "Couldn't confirm from the phone number (toll-free or non-US) — using the saved address instead, which may not match where the line actually rings."
                                         : undefined
                                     }
-                                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${
+                                    className={`text-[11px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${
                                       callStatus.source === "address"
                                         ? "bg-warning/15 text-warning border border-dashed border-warning/40"
                                         : "bg-muted text-muted-foreground"
@@ -559,7 +559,7 @@ function LeadsPage() {
                                     {callStatus.source === "address" ? " · unverified" : ""}
                                   </span>
                                   <span
-                                    className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                                    className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
                                       callStatus.isOpenNow ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
                                     }`}
                                   >
@@ -568,7 +568,7 @@ function LeadsPage() {
                                 </>
                               )}
                               {tab === "all" && !callStatus.timezone && (
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 bg-muted/50 text-muted-foreground/60">
+                                <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 bg-muted/50 text-muted-foreground/60">
                                   <Clock className="size-3" /> Unknown time
                                 </span>
                               )}
@@ -588,7 +588,7 @@ function LeadsPage() {
                               nav({ to: "/leads/$id", params: { id: l.id }, search: { logCall: "1" } });
                             }}
                             title={tab === "called" && l.called ? "Undo call — move back to All Leads" : "Go to lead and log a call"}
-                            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 md:px-4 md:py-2 rounded-full border transition-all select-none ${
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 md:px-4 md:py-2 rounded-full border transition-colors select-none ${
                               l.called ? "bg-success/10 border-success/30 text-success" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                             }`}
                           >
@@ -605,7 +605,7 @@ function LeadsPage() {
                                 },
                               });
                             }}
-                            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 md:px-4 md:py-2 rounded-full border transition-all ${
+                            className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 md:px-4 md:py-2 rounded-full border transition-colors ${
                               l.email_sent ? "bg-blue-600/10 border-blue-600/30 text-blue-700" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                             }`}
                           >
@@ -699,7 +699,7 @@ function AnalyticsView() {
           <button
             key={r}
             onClick={() => setRange(r)}
-            className={`whitespace-nowrap px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+            className={`whitespace-nowrap px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
               range === r ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground hover:bg-muted-foreground/10"
             }`}
           >
@@ -741,13 +741,13 @@ function AnalyticsView() {
         ) : (
           <ul className="space-y-3">
             {([
-              { label: "No Answer", count: calls.filter((c) => c.result === "No Answer").length, gradient: "linear-gradient(to right, #3B82F6, #6366F1)" },
-              { label: "Voicemail left", count: voicemails, gradient: "linear-gradient(to right, #8B5CF6, #A78BFA)" },
-              { label: "Objection — Gatekeeper", count: calls.filter((c) => c.result === "Objection/Not Interested" && c.objection_source === "gatekeeper").length, gradient: "linear-gradient(to right, #EF4444, #F97316)" },
-              { label: "Objection — Decision Maker", count: calls.filter((c) => c.result === "Objection/Not Interested" && c.objection_source === "decision_maker").length, gradient: "linear-gradient(to right, #EF4444, #F97316)" },
-              { label: "Transferred to DM", count: transfers, gradient: "linear-gradient(to right, #06B6D4, #14B8A6)" },
-              { label: "Meeting Booked", count: meetings, gradient: "linear-gradient(to right, #22C55E, #10B981)" },
-            ] as { label: string; count: number; gradient: string }[])
+              { label: "No answer", count: calls.filter((c) => c.result === "No Answer").length, key: false },
+              { label: "Voicemail left", count: voicemails, key: false },
+              { label: "Objection — Gatekeeper", count: calls.filter((c) => c.result === "Objection/Not Interested" && c.objection_source === "gatekeeper").length, key: false },
+              { label: "Objection — Decision Maker", count: calls.filter((c) => c.result === "Objection/Not Interested" && c.objection_source === "decision_maker").length, key: false },
+              { label: "Transferred to owner", count: transfers, key: false },
+              { label: "Meeting booked", count: meetings, key: true },
+            ] as { label: string; count: number; key: boolean }[])
               .filter((o) => o.count > 0)
               .map((o) => (
                 <li key={o.label} className="space-y-1.5">
@@ -756,7 +756,7 @@ function AnalyticsView() {
                     <span className="stat-num text-xs font-semibold">{o.count}</span>
                   </div>
                   <div className="bg-muted rounded-full h-2">
-                    <div className="h-2 rounded-full transition-all" style={{ width: `${(o.count / total) * 100}%`, background: o.gradient }} />
+                    <div className={`h-2 rounded-full transition-[width] duration-300 ${o.key ? "bg-primary" : "bg-foreground/30"}`} style={{ width: `${(o.count / total) * 100}%` }} />
                   </div>
                 </li>
               ))}
@@ -811,7 +811,7 @@ function AnalyticsView() {
             <Sparkles className="size-4 text-primary" /> AI coach
           </h3>
           {coachingM.isPending ? (
-            <p className="text-xs text-muted-foreground animate-pulse">Analyzing your calls…</p>
+            <p className="text-xs text-muted-foreground">Reading your calls…</p>
           ) : coachingM.data?.error ? (
             <p className="text-xs text-destructive">{coachingM.data.error}</p>
           ) : (
@@ -822,7 +822,7 @@ function AnalyticsView() {
               <div className="space-y-3">
                 {coachingM.data!.tips.map((tip, i) => (
                   <div key={i} className="flex gap-3">
-                    <span className="mt-0.5 size-5 rounded-full bg-primary/10 text-primary text-[10px] font-bold flex items-center justify-center shrink-0">{i + 1}</span>
+                    <span className="mt-0.5 size-5 rounded-full bg-primary/10 text-primary text-[11px] font-bold flex items-center justify-center shrink-0">{i + 1}</span>
                     <p className="text-sm text-foreground/90 leading-relaxed">{tip}</p>
                   </div>
                 ))}

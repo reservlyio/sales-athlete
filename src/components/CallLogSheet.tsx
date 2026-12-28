@@ -139,7 +139,7 @@ export function CallLogSheet({
             <div className="mt-3 flex flex-col items-center gap-2">
               <button
                 onClick={copyPhone}
-                className="stat-num text-lg font-semibold tracking-wide bg-muted/40 hover:bg-muted rounded-lg px-4 py-2 inline-flex items-center gap-2"
+                className="stat-num text-lg font-semibold bg-muted/40 hover:bg-muted rounded-lg px-4 py-2 inline-flex items-center gap-2"
                 title="Tap to copy"
               >
                 {lead.phone}
@@ -158,7 +158,7 @@ export function CallLogSheet({
         {/* Scrollable body */}
         <div className="px-6 py-5 overflow-y-auto flex-1 space-y-8">
           <div>
-            <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">Call result</label>
+            <label className="text-xs text-muted-foreground font-semibold">Call result</label>
             <div className="mt-3 space-y-2">
               <div className="grid grid-cols-2 gap-2">
               {CALL_RESULTS.slice(0, -1).map((r) => (
@@ -166,7 +166,7 @@ export function CallLogSheet({
                   key={r}
                   type="button"
                   onClick={() => { setResult(r); if (r !== "Objection/Not Interested") setObjectionSource(null); }}
-                  className={`text-xs py-4 px-3 rounded-2xl border font-bold transition-all leading-tight ${
+                  className={`text-xs py-4 px-3 rounded-2xl border font-bold transition-colors leading-tight ${
                     result === r
                       ? "bg-primary text-primary-foreground border-primary"
                       : "bg-muted/30 border-border text-foreground hover:border-primary/50"
@@ -179,7 +179,7 @@ export function CallLogSheet({
               <button
                 type="button"
                 onClick={() => setResult("Meeting Booked")}
-                className={`w-full text-sm py-4 px-4 rounded-2xl border font-bold transition-all ${
+                className={`w-full text-sm py-4 px-4 rounded-2xl border font-bold transition-colors ${
                   result === "Meeting Booked"
                     ? "bg-success text-white border-success"
                     : "bg-success/10 border-success/40 text-success hover:bg-success/20 hover:border-success/60"
@@ -190,7 +190,7 @@ export function CallLogSheet({
             </div>
             {result === "Objection/Not Interested" && (
               <div className="mt-2">
-                <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+                <label className="text-xs text-muted-foreground font-semibold">
                   Came from
                 </label>
                 <div className="grid grid-cols-2 gap-2 mt-1">
@@ -199,7 +199,7 @@ export function CallLogSheet({
                       key={s.value}
                       type="button"
                       onClick={() => setObjectionSource(s.value)}
-                      className={`text-xs py-3 px-3 rounded-2xl border font-bold transition-all ${
+                      className={`text-xs py-3 px-3 rounded-2xl border font-bold transition-colors ${
                         objectionSource === s.value
                           ? "bg-primary text-primary-foreground border-primary"
                           : "bg-muted/30 border-border text-foreground hover:border-primary/50"
@@ -214,7 +214,7 @@ export function CallLogSheet({
           </div>
 
           <div>
-            <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold flex items-center gap-1">
+            <label className="text-xs text-muted-foreground font-semibold flex items-center gap-1">
               Quick note <Sparkles className="size-3 text-primary" />
             </label>
             <textarea
@@ -236,7 +236,7 @@ export function CallLogSheet({
           </div>
 
           <div>
-            <label className="text-xs uppercase tracking-wider text-muted-foreground font-semibold">
+            <label className="text-xs text-muted-foreground font-semibold">
               Follow-up (optional)
             </label>
             <div className="mt-2">
