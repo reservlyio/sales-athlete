@@ -7,6 +7,7 @@ import { STAGE_COLOR, STAGE_LABEL, DEAL_STAGES, todayISO, fmtDate } from "@/lib/
 import { CsvImportDialog } from "@/components/CsvImportDialog";
 import { LeadsTable } from "@/components/LeadsTable";
 import { FilterMenu, type FilterField } from "@/components/FilterMenu";
+import { MenuSelect } from "@/components/MenuSelect";
 import { US_STATES } from "@/lib/us-states";
 import type { LeadListItem } from "@/lib/lead-types";
 import { importFromNotion } from "@/lib/notion-import.functions";
@@ -69,13 +70,14 @@ function LeadsPage() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [importOpen, setImportOpen] = useState(false);
-  const [bulkBatch, setBulkBatch] = useState("");
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setFilters((f) => ({ ...f, [key]: value }));
 
   // A selection only makes sense for the rows on screen: clear it when the view changes.
   useEffect(() => {
     setSelected(new Set());
+    setConfirmArchive(false);
   }, [tab, filters, search, limit]);
 
   const batchesQ = useQuery({
@@ -398,19 +400,14 @@ function LeadsPage() {
                 onClear={() => setFilters(NO_FILTERS)}
               />
             </div>
-            <label className="relative inline-flex items-center gap-2 text-sm text-muted-foreground">
-              Rows
-              <select
-                value={limit}
-                onChange={(e) => setLimit(Number(e.target.value))}
-                className="appearance-none bg-card border border-border rounded-lg pl-3 pr-7 py-1.5 text-sm text-foreground focus:outline-none focus:border-primary"
-              >
-                {[25, 50, 100, 200].map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            </label>
+            <MenuSelect
+              align="end"
+              label={<span><span className="text-muted-foreground">Rows</span> <b className="font-semibold stat-num">{limit}</b></span>}
+              options={[25, 50, 100, 200].map((n) => ({ value: String(n), label: `${n} rows` }))}
+              value={String(limit)}
+              onPick={(v) => setLimit(Number(v))}
+              triggerClassName="h-8 rounded-lg border border-border bg-card px-3 text-sm hover:bg-muted"
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-xs text-muted-foreground stat-num">
@@ -423,52 +420,49 @@ function LeadsPage() {
             <div className="mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-border bg-card px-2 py-1.5 text-sm">
               <span className="px-2 font-semibold stat-num">{selected.size} selected</span>
               <span className="mx-1 h-5 w-px bg-border" />
-              <label className="relative">
-                <select
-                  aria-label="Set stage for selected"
-                  value=""
-                  onChange={(e) => e.target.value && bulkUpdate.mutate({ deal_stage: e.target.value })}
-                  className="h-8 appearance-none rounded-lg bg-transparent pl-2.5 pr-7 text-sm hover:bg-muted focus:outline-none"
-                  disabled={bulkUpdate.isPending}
-                >
-                  <option value="">Set stage</option>
-                  {DEAL_STAGES.map((st) => (
-                    <option key={st.value} value={st.value}>{st.label}</option>
-                  ))}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-              </label>
+              <MenuSelect
+                label="Set stage"
+                options={DEAL_STAGES.map((st) => ({ value: st.value, label: st.label }))}
+                onPick={(v) => bulkUpdate.mutate({ deal_stage: v })}
+                disabled={bulkUpdate.isPending}
+              />
               <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: true })} className={bulkBtn}>Mark called</button>
               <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: false })} className={bulkBtn}>Mark not called</button>
-              <form
-                className="flex items-center"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (bulkBatch.trim()) bulkUpdate.mutate({ batch: bulkBatch.trim() });
-                }}
-              >
-                <input
-                  value={bulkBatch}
-                  onChange={(e) => setBulkBatch(e.target.value)}
-                  placeholder="Move to batch…"
-                  className="h-8 w-40 rounded-lg bg-transparent px-2.5 text-sm hover:bg-muted focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
-                />
-                {bulkBatch.trim() && (
-                  <button type="submit" disabled={bulkUpdate.isPending} className={bulkBtn}>Move</button>
-                )}
-              </form>
-              <span className="mx-1 h-5 w-px bg-border" />
-              <button
+              <MenuSelect
+                label="Move to batch"
+                options={(batchesQ.data ?? []).map((b) => ({ value: b, label: b }))}
+                search="Find or name a batch"
+                createLabel={(t) => `New batch "${t}"`}
+                onPick={(v) => bulkUpdate.mutate({ batch: v })}
                 disabled={bulkUpdate.isPending}
-                onClick={() => {
-                  if (confirm(`Archive ${selected.size} lead${selected.size === 1 ? "" : "s"}? You can restore them from Archived.`)) {
-                    bulkUpdate.mutate({ deleted_at: new Date().toISOString() });
-                  }
-                }}
-                className="h-8 rounded-lg px-2.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
-              >
-                Archive
-              </button>
+              />
+              <span className="mx-1 h-5 w-px bg-border" />
+              {confirmArchive ? (
+                <span className="inline-flex items-center gap-1 rounded-lg bg-destructive/10 pl-2.5 pr-1 text-sm text-destructive">
+                  Archive {selected.size}? You can restore them later
+                  <button
+                    disabled={bulkUpdate.isPending}
+                    onClick={() => {
+                      bulkUpdate.mutate({ deleted_at: new Date().toISOString() });
+                      setConfirmArchive(false);
+                    }}
+                    className="ml-1 h-7 rounded-md bg-destructive px-2.5 text-sm font-semibold text-destructive-foreground"
+                  >
+                    Archive
+                  </button>
+                  <button onClick={() => setConfirmArchive(false)} className="h-7 rounded-md px-2 text-sm text-muted-foreground hover:bg-card">
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button
+                  disabled={bulkUpdate.isPending}
+                  onClick={() => setConfirmArchive(true)}
+                  className="h-8 rounded-lg px-2.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
+                >
+                  Archive
+                </button>
+              )}
               <button onClick={() => setSelected(new Set())} className="ml-auto h-8 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Clear</button>
             </div>
           )}
@@ -490,7 +484,7 @@ function LeadsPage() {
                 onToggleAll={toggleAll}
                 onOpenCall={(l) => nav({ to: "/leads/$id", params: { id: l.id }, search: { logCall: "1" } })}
                 onUndoCall={(l) => {
-                  if (confirm("Undo this call? This clears its call history and moves it back to All Leads.")) {
+                  if (confirm("Undo this call? This clears its call history and moves it back to All leads.")) {
                     undoCall.mutate(l);
                   }
                 }}
@@ -588,7 +582,7 @@ function LeadsPage() {
                             onClick={(e) => {
                               e.preventDefault();
                               if (tab === "called" && l.called) {
-                                if (confirm("Undo this call? This clears its call history and moves it back to All Leads.")) {
+                                if (confirm("Undo this call? This clears its call history and moves it back to All leads.")) {
                                   undoCall.mutate(l);
                                 }
                                 return;
