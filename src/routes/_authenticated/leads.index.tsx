@@ -14,7 +14,7 @@ import { importFromNotion } from "@/lib/notion-import.functions";
 import { analyzeObjections, generateCoaching } from "@/lib/analytics.functions";
 import { getCallStatus } from "@/lib/call-timezone";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, Plus, Phone, Mail, CalendarClock, Clock, Sparkles, BarChart3, ChevronDown, Archive, FileUp, X, Layers, CircleDot, MapPin, User } from "lucide-react";
+import { Search, Plus, Phone, Mail, CalendarClock, Clock, Sparkles, BarChart3, ChevronDown, Archive, FileUp, X, CircleDot, MapPin, User } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/leads/")({
@@ -77,26 +77,6 @@ function LeadsPage() {
     setConfirmArchive(false);
   }, [tab, filters, search, limit]);
 
-  const batchesQ = useQuery({
-    queryKey: ["lead-batches"],
-    queryFn: async () => {
-      const found = new Set<string>();
-      const PAGE = 1000;
-      for (let from = 0; ; from += PAGE) {
-        const { data, error } = await supabase
-          .from("leads")
-          .select("batch")
-          .is("deleted_at", null)
-          .not("batch", "is", null)
-          .order("id")
-          .range(from, from + PAGE - 1);
-        if (error) throw error;
-        for (const r of data ?? []) found.add(r.batch as string);
-        if (!data || data.length < PAGE) break;
-      }
-      return Array.from(found).sort();
-    },
-  });
   const setSearch = (value: string) =>
     nav({ to: "/leads", search: { q: value || undefined }, replace: true });
 
@@ -283,7 +263,6 @@ function LeadsPage() {
       qc.invalidateQueries({ queryKey: ["leads-list"] });
       qc.invalidateQueries({ queryKey: ["leads-total"] });
       qc.invalidateQueries({ queryKey: ["leads-due-count"] });
-      qc.invalidateQueries({ queryKey: ["lead-batches"] });
       qc.invalidateQueries({ queryKey: ["leads-left-to-call"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -301,7 +280,6 @@ function LeadsPage() {
 
   const empty = (totalQ.data ?? 0) === 0;
   const filterFields: FilterField[] = [
-    { key: "batch", label: "Batch", icon: Layers, empty: "", options: (batchesQ.data ?? []).map((b) => ({ value: b, label: b })) },
     { key: "stage", label: "Stage", icon: CircleDot, empty: "", options: DEAL_STAGES.map((st) => ({ value: st.value, label: st.label, dot: STAGE_DOT[st.value] })) },
     { key: "called", label: "Called", icon: Phone, empty: "any", options: [{ value: "not_called", label: "Not called", dot: "bg-muted-foreground/50" }, { value: "called", label: "Called", dot: "bg-success" }] },
     { key: "state", label: "State", icon: MapPin, empty: "", options: US_STATES.map((st) => ({ value: st.value, label: st.label })) },
@@ -463,17 +441,6 @@ function LeadsPage() {
                         { value: "no", label: "Not called", dot: "bg-muted-foreground/50" },
                       ]}
                       onPick={(v) => bulkUpdate.mutate({ called: v === "yes" })}
-                      disabled={bulkUpdate.isPending}
-                      triggerClassName={barBtn}
-                    />
-                    <MenuSelect
-                      side="top"
-                      label="Move to batch"
-                      title={`Move ${selected.size} lead${selected.size === 1 ? "" : "s"} to`}
-                      options={(batchesQ.data ?? []).map((b) => ({ value: b, label: b }))}
-                      search="Find or name a batch"
-                      createLabel={(t) => `New batch "${t}"`}
-                      onPick={(v) => bulkUpdate.mutate({ batch: v })}
                       disabled={bulkUpdate.isPending}
                       triggerClassName={barBtn}
                     />
@@ -651,8 +618,7 @@ function LeadsPage() {
         onImported={() => {
           qc.invalidateQueries({ queryKey: ["leads-list"] });
           qc.invalidateQueries({ queryKey: ["leads-total"] });
-          qc.invalidateQueries({ queryKey: ["lead-batches"] });
-          qc.invalidateQueries({ queryKey: ["leads-left-to-call"] });
+              qc.invalidateQueries({ queryKey: ["leads-left-to-call"] });
         }}
       />
     </AppShell>

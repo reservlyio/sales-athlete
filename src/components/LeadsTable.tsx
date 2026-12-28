@@ -48,7 +48,6 @@ export function LeadsTable({
             <th className="px-2.5 py-3">Phone</th>
             <th className="hidden 2xl:table-cell px-2.5 py-3">Email</th>
             <th className="px-2.5 py-3">Location</th>
-            <th className="hidden 2xl:table-cell px-2.5 py-3">Batch</th>
             <th className="px-2.5 py-3">Stage</th>
             <th className="px-2.5 py-3">Follow-up</th>
             <th className="px-2.5 py-3 text-right">Done</th>
@@ -122,9 +121,6 @@ export function LeadsTable({
                 </td>
                 <td className="max-w-32 px-2.5 py-3 align-top">
                   <span className="block truncate" title={l.location ?? undefined}>{l.location ?? "—"}</span>
-                </td>
-                <td className="hidden 2xl:table-cell max-w-40 px-2.5 py-3 align-top">
-                  {l.batch ? <span className="block truncate text-muted-foreground" title={l.batch}>{l.batch}</span> : <span className="text-muted-foreground">—</span>}
                 </td>
                 <td className="px-2.5 py-3 align-top whitespace-nowrap">
                   <span className={`text-xs font-medium px-1.5 py-0.5 rounded-md ${stageColor}`}>{stageLabel}</span>

@@ -163,15 +163,6 @@ export function CsvImportDialog({
               </div>
             </section>
 
-            <label className="block text-sm font-medium">
-              Batch name
-              <input
-                value={batch}
-                onChange={(e) => setBatch(e.target.value)}
-                className="mt-1.5 w-full bg-input border border-border rounded-md px-3 py-2 text-sm focus:outline-none focus:border-primary"
-                placeholder="Batch – Dec 28, 2026"
-              />
-            </label>
             <p className="text-xs text-muted-foreground">
               {preparedLeads.length} lead{preparedLeads.length === 1 ? "" : "s"} ready to import.
               {invalidRows > 0 ? ` ${invalidRows} row${invalidRows === 1 ? "" : "s"} without a company will be skipped.` : ""}
