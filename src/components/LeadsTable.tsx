@@ -46,6 +46,7 @@ export function LeadsTable({
             <th className="px-3 py-3">Company</th>
             <th className="px-3 py-3">Contact</th>
             <th className="px-3 py-3">Phone</th>
+            <th className="px-3 py-3">Email</th>
             <th className="px-3 py-3">Location</th>
             <th className="px-3 py-3">Batch</th>
             <th className="px-3 py-3">Stage</th>
@@ -123,6 +124,13 @@ export function LeadsTable({
                 </td>
                 <td className="px-3 py-3 align-top whitespace-nowrap stat-num">
                   {l.phone ? <a href={`tel:${l.phone}`} className="hover:text-primary">{l.phone}</a> : "—"}
+                </td>
+                <td className="max-w-48 px-3 py-3 align-top">
+                  {l.email ? (
+                    <a href={`mailto:${l.email}`} className="block truncate hover:text-primary" title={l.email}>{l.email}</a>
+                  ) : (
+                    "—"
+                  )}
                 </td>
                 <td className="max-w-40 px-3 py-3 align-top">
                   <span className="block truncate" title={l.location ?? undefined}>{l.location ?? "—"}</span>
