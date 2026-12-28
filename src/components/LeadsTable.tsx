@@ -64,11 +64,7 @@ export function LeadsTable({
               else fuBadge = { color: "text-foreground", label: fmtDate(fu) };
             }
             const effectiveStage =
-              l.deal_stage === "contacted" && !l.email_sent
-                ? l.called
-                  ? "called_only"
-                  : "new_lead"
-                : l.deal_stage;
+              l.deal_stage === "contacted" && !l.email_sent && l.called ? "called_only" : l.deal_stage;
             const stageLabel = effectiveStage === "called_only" ? "Called" : STAGE_LABEL[effectiveStage] ?? effectiveStage;
             const stageColor = effectiveStage === "called_only" ? "bg-accent text-accent-foreground" : STAGE_COLOR[effectiveStage] || "";
 

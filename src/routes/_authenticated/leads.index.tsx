@@ -549,9 +549,7 @@ function LeadsPage() {
                             <div className="flex items-center gap-1.5 flex-wrap">
                               {(() => {
                                 const effectiveStage =
-                                  l.deal_stage === "contacted" && !l.email_sent
-                                    ? (l.called ? "called_only" : "new_lead")
-                                    : l.deal_stage;
+                                  l.deal_stage === "contacted" && !l.email_sent && l.called ? "called_only" : l.deal_stage;
                                 const label = effectiveStage === "called_only" ? "Called" : (STAGE_LABEL[effectiveStage] ?? effectiveStage);
                                 const color = effectiveStage === "called_only" ? "bg-accent text-accent-foreground" : (STAGE_COLOR[effectiveStage] || "");
                                 return (
