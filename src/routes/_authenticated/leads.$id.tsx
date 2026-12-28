@@ -145,9 +145,9 @@ function LeadDetail() {
             onCancel={() => setEditOpen(false)}
           />
         ) : (
-          (lead.contact_name || lead.title || lead.phone) && (
+          (lead.contact_name || lead.title || lead.phone || lead.email) && (
             <p className="text-sm text-muted-foreground">
-              {[lead.contact_name, lead.title, lead.phone].filter(Boolean).join(" · ")}
+              {[lead.contact_name, lead.title, lead.phone, lead.email].filter(Boolean).join(" · ")}
             </p>
           )
         )}
@@ -532,11 +532,12 @@ function ContactEditor({
   onCancel,
 }: {
   lead: Lead;
-  onSave: (patch: { contact_name: string | null; phone: string | null; website: string | null }) => void;
+  onSave: (patch: { contact_name: string | null; phone: string | null; email: string | null; website: string | null }) => void;
   onCancel: () => void;
 }) {
   const [name, setName] = useState(lead.contact_name ?? "");
   const [phone, setPhone] = useState(lead.phone ?? "");
+  const [email, setEmail] = useState(lead.email ?? "");
   const [website, setWebsite] = useState(lead.website ?? "");
   return (
     <div className="space-y-2 mt-1 mb-1">
@@ -559,6 +560,16 @@ function ContactEditor({
         />
       </div>
       <div>
+        <label className="text-xs text-muted-foreground">Email</label>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="name@practice.com"
+          className="w-full mt-1 bg-input border border-border rounded-md px-3 py-2 text-sm focus:outline-none focus:border-primary"
+        />
+      </div>
+      <div>
         <label className="text-xs text-muted-foreground">Website</label>
         <input
           value={website}
@@ -570,7 +581,7 @@ function ContactEditor({
       <div className="flex gap-2 pt-1">
         <button
           type="button"
-          onClick={() => onSave({ contact_name: name.trim() || null, phone: phone.trim() || null, website: website.trim() || null })}
+          onClick={() => onSave({ contact_name: name.trim() || null, phone: phone.trim() || null, email: email.trim() || null, website: website.trim() || null })}
           className="bg-primary text-primary-foreground rounded-md px-3 py-1.5 text-xs font-semibold"
         >
           Save
