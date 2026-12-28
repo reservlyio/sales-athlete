@@ -3,6 +3,7 @@ export const CALL_RESULTS = [
   "Voicemail",
   "Objection/Not Interested",
   "Transferred",
+  "Talked to owner",
   "Meeting Booked",
 ] as const;
 

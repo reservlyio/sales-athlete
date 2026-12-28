@@ -3,12 +3,16 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
-import { STAGE_COLOR, STAGE_LABEL, todayISO, fmtDate } from "@/lib/crm";
+import { STAGE_COLOR, STAGE_LABEL, DEAL_STAGES, todayISO, fmtDate } from "@/lib/crm";
+import { CsvImportDialog } from "@/components/CsvImportDialog";
+import { LeadsTable } from "@/components/LeadsTable";
+import { US_STATES } from "@/lib/us-states";
+import type { LeadListItem } from "@/lib/lead-types";
 import { importFromNotion } from "@/lib/notion-import.functions";
 import { analyzeObjections, generateCoaching } from "@/lib/analytics.functions";
 import { getCallStatus } from "@/lib/call-timezone";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, Plus, Upload, Phone, Mail, CalendarClock, Clock, Sparkles, BarChart3, ChevronDown, Archive } from "lucide-react";
+import { Search, Plus, Upload, Phone, Mail, CalendarClock, Clock, Sparkles, BarChart3, ChevronDown, Archive, FileUp, X } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/leads/")({
@@ -22,21 +26,22 @@ export const Route = createFileRoute("/_authenticated/leads/")({
 type Tab = "all" | "followups" | "called" | "contacted" | "meeting" | "analytics";
 type Range = "day" | "week" | "month";
 
-type Lead = {
-  id: string;
-  company: string;
-  contact_name: string | null;
-  phone: string | null;
-  email: string | null;
-  location: string | null;
-  deal_stage: string;
-  called: boolean;
-  email_sent: boolean;
-  next_follow_up: string | null;
-  last_contact_date: string | null;
-  created_at: string;
-  updated_at: string;
-};
+type Lead = LeadListItem;
+type CalledFilter = "any" | "called" | "not_called";
+type Filters = { batch: string; stage: string; called: CalledFilter; state: string };
+const NO_FILTERS: Filters = { batch: "", stage: "", called: "any", state: "" };
+
+// Applies the batch / stage / called / state filters to any leads query.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyFilters<Q extends { eq: (...a: any[]) => Q; ilike: (...a: any[]) => Q }>(q: Q, f: Filters): Q {
+  let out = q;
+  if (f.batch) out = out.eq("batch", f.batch);
+  if (f.stage) out = out.eq("deal_stage", f.stage);
+  if (f.called === "called") out = out.eq("called", true);
+  if (f.called === "not_called") out = out.eq("called", false);
+  if (f.state) out = out.ilike("location", `%, ${f.state}%`);
+  return out;
+}
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "All Leads" },
@@ -54,6 +59,32 @@ function LeadsPage() {
   const search = q ?? "";
   const [tab, setTab] = useState<Tab>("all");
   const [limit, setLimit] = useState(50);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [importOpen, setImportOpen] = useState(false);
+  const [bulkBatch, setBulkBatch] = useState("");
+  const filtersActive = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
+  const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
+    setFilters((f) => ({ ...f, [key]: value }));
+
+  // A selection only makes sense for the rows on screen: clear it when the view changes.
+  useEffect(() => {
+    setSelected(new Set());
+  }, [tab, filters, search, limit]);
+
+  const batchesQ = useQuery({
+    queryKey: ["lead-batches"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("leads")
+        .select("batch")
+        .is("deleted_at", null)
+        .not("batch", "is", null)
+        .limit(10000);
+      if (error) throw error;
+      return Array.from(new Set((data ?? []).map((r) => r.batch as string))).sort();
+    },
+  });
   const setSearch = (value: string) =>
     nav({ to: "/leads", search: { q: value || undefined }, replace: true });
 
@@ -83,11 +114,11 @@ function LeadsPage() {
   const today = todayISO();
 
   const listQ = useQuery({
-    queryKey: ["leads-list", tab, limit, search],
+    queryKey: ["leads-list", tab, limit, search, filters],
     enabled: tab !== "analytics",
     queryFn: async (): Promise<Lead[]> => {
       const cols =
-        "id,company,contact_name,phone,email,location,deal_stage,called,email_sent,next_follow_up,last_contact_date,created_at,updated_at";
+        "id,company,contact_name,title,phone,email,location,batch,deal_stage,called,email_sent,next_follow_up,last_contact_date,created_at,updated_at";
 
       if (tab === "all") {
         const base = supabase
@@ -107,12 +138,12 @@ function LeadsPage() {
           .neq("deal_stage", "lost")
           .order("next_follow_up", { ascending: true });
 
-        let bq = base.limit(limit);
-        let fq = followups.limit(100);
+        let bq = applyFilters(base, filters).limit(limit);
+        let fq = applyFilters(followups, filters).limit(100);
         if (search.trim()) {
           const s = `%${search.trim()}%`;
-          bq = bq.or(`company.ilike.${s},contact_name.ilike.${s},phone.ilike.${s},email.ilike.${s}`);
-          fq = fq.or(`company.ilike.${s},contact_name.ilike.${s},phone.ilike.${s},email.ilike.${s}`);
+          bq = bq.or(`company.ilike.${s},contact_name.ilike.${s},phone.ilike.${s},email.ilike.${s},location.ilike.${s}`);
+          fq = fq.or(`company.ilike.${s},contact_name.ilike.${s},phone.ilike.${s},email.ilike.${s},location.ilike.${s}`);
         }
         const [b, f] = await Promise.all([bq, fq]);
         if (b.error) throw b.error;
@@ -142,9 +173,10 @@ function LeadsPage() {
       } else if (tab === "meeting") {
         q = q.eq("deal_stage", "meeting_booked").order("created_at", { ascending: true });
       }
+      q = applyFilters(q, filters);
       if (search.trim()) {
         const s = `%${search.trim()}%`;
-        q = q.or(`company.ilike.${s},contact_name.ilike.${s},phone.ilike.${s},email.ilike.${s}`);
+        q = q.or(`company.ilike.${s},contact_name.ilike.${s},phone.ilike.${s},email.ilike.${s},location.ilike.${s}`);
       }
       const { data, error } = await q.limit(limit);
       if (error) throw error;
@@ -223,7 +255,40 @@ function LeadsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const bulkUpdate = useMutation({
+    mutationFn: async (patch: Partial<Lead> & { deleted_at?: string }) => {
+      const ids = Array.from(selected);
+      for (let i = 0; i < ids.length; i += 200) {
+        const { error } = await supabase.from("leads").update(patch).in("id", ids.slice(i, i + 200));
+        if (error) throw error;
+      }
+      return ids.length;
+    },
+    onSuccess: (n) => {
+      toast.success(`Updated ${n} lead${n === 1 ? "" : "s"}`);
+      setSelected(new Set());
+      qc.invalidateQueries({ queryKey: ["leads-list"] });
+      qc.invalidateQueries({ queryKey: ["leads-total"] });
+      qc.invalidateQueries({ queryKey: ["leads-due-count"] });
+      qc.invalidateQueries({ queryKey: ["lead-batches"] });
+      qc.invalidateQueries({ queryKey: ["leads-left-to-call"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const toggleOne = (id: string) =>
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const toggleAll = (checked: boolean) =>
+    setSelected(checked ? new Set(displayList.map((r) => r.lead.id)) : new Set());
+
   const empty = (totalQ.data ?? 0) === 0;
+  const selectCls =
+    "appearance-none bg-card border border-border rounded-md pl-3 pr-7 py-2 text-sm focus:outline-none focus:border-primary";
 
   return (
     <AppShell>
@@ -236,10 +301,16 @@ function LeadsPage() {
         </div>
         <div className="flex gap-2">
           <button
+            onClick={() => setImportOpen(true)}
+            className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground rounded-md px-3 py-2 text-sm font-semibold"
+          >
+            <FileUp className="size-4" /> Import CSV
+          </button>
+          <button
             onClick={() => importMut.mutate()}
             disabled={importMut.isPending}
             title="Re-sync all leads from Notion (replaces current list)"
-            className="hidden md:inline-flex items-center gap-1.5 bg-primary text-primary-foreground rounded-md px-3 py-2 text-sm font-semibold disabled:opacity-50"
+            className="hidden md:inline-flex items-center gap-1.5 bg-card border border-border rounded-md px-3 py-2 text-sm font-semibold hover:border-primary disabled:opacity-50"
           >
             <Upload className="size-4" />
             {importMut.isPending ? "Syncing…" : empty ? "Import from Notion" : "Re-sync Notion"}
@@ -318,7 +389,138 @@ function LeadsPage() {
             </div>
           </div>
 
-          <div className="bg-card rounded-xl border border-border overflow-hidden">
+          <div className="flex flex-wrap gap-2 mb-3">
+            <div className="relative">
+              <select aria-label="Batch" value={filters.batch} onChange={(e) => setFilter("batch", e.target.value)} className={selectCls}>
+                <option value="">All batches</option>
+                {(batchesQ.data ?? []).map((b) => (
+                  <option key={b} value={b}>{b}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            </div>
+            <div className="relative">
+              <select aria-label="Deal stage" value={filters.stage} onChange={(e) => setFilter("stage", e.target.value)} className={selectCls}>
+                <option value="">All stages</option>
+                {DEAL_STAGES.map((st) => (
+                  <option key={st.value} value={st.value}>{st.label}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            </div>
+            <div className="relative">
+              <select aria-label="Called" value={filters.called} onChange={(e) => setFilter("called", e.target.value as CalledFilter)} className={selectCls}>
+                <option value="any">Called or not</option>
+                <option value="not_called">Not called</option>
+                <option value="called">Called</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            </div>
+            <div className="relative">
+              <select aria-label="State" value={filters.state} onChange={(e) => setFilter("state", e.target.value)} className={selectCls}>
+                <option value="">All states</option>
+                {US_STATES.map((st) => (
+                  <option key={st.value} value={st.value}>{st.label}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            </div>
+            {filtersActive && (
+              <button onClick={() => setFilters(NO_FILTERS)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-2">
+                <X className="size-3.5" /> Clear filters
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-xs text-muted-foreground stat-num">
+            <span>Total leads: <b className="text-foreground">{totalQ.data ?? "…"}</b></span>
+            <span>Showing: <b className="text-foreground">{displayList.length}</b></span>
+            <span>Selected: <b className="text-foreground">{selected.size}</b></span>
+          </div>
+
+          {selected.size > 0 && (
+            <div className="flex flex-wrap items-center gap-2 mb-3 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2 text-sm">
+              <span className="font-semibold">{selected.size} selected</span>
+              <div className="relative">
+                <select
+                  aria-label="Set stage for selected"
+                  value=""
+                  onChange={(e) => e.target.value && bulkUpdate.mutate({ deal_stage: e.target.value })}
+                  className={selectCls}
+                  disabled={bulkUpdate.isPending}
+                >
+                  <option value="">Set stage…</option>
+                  {DEAL_STAGES.map((st) => (
+                    <option key={st.value} value={st.value}>{st.label}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+              </div>
+              <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: true })} className="rounded-md border border-border bg-card px-3 py-2 hover:border-primary">Mark called</button>
+              <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: false })} className="rounded-md border border-border bg-card px-3 py-2 hover:border-primary">Mark not called</button>
+              <input
+                value={bulkBatch}
+                onChange={(e) => setBulkBatch(e.target.value)}
+                placeholder="Batch name"
+                className="w-36 bg-card border border-border rounded-md px-2 py-2 text-sm focus:outline-none focus:border-primary"
+              />
+              <button
+                disabled={bulkUpdate.isPending || !bulkBatch.trim()}
+                onClick={() => bulkUpdate.mutate({ batch: bulkBatch.trim() })}
+                className="rounded-md border border-border bg-card px-3 py-2 hover:border-primary disabled:opacity-50"
+              >
+                Set batch
+              </button>
+              <button
+                disabled={bulkUpdate.isPending}
+                onClick={() => {
+                  if (confirm(`Archive ${selected.size} lead${selected.size === 1 ? "" : "s"}? You can restore them from Archived.`)) {
+                    bulkUpdate.mutate({ deleted_at: new Date().toISOString() });
+                  }
+                }}
+                className="rounded-md border border-destructive/40 bg-card px-3 py-2 text-destructive hover:bg-destructive/10"
+              >
+                Archive
+              </button>
+              <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-muted-foreground hover:text-foreground">Clear</button>
+            </div>
+          )}
+
+          <div className="hidden md:block bg-card rounded-xl border border-border overflow-hidden">
+            {listQ.isLoading ? (
+              <div className="p-6 text-sm text-muted-foreground">Loading…</div>
+            ) : displayList.length === 0 ? (
+              <div className="p-10 text-center text-sm text-muted-foreground">
+                {empty ? "No leads yet. Import a CSV above or add one manually." : "Nothing here."}
+              </div>
+            ) : (
+              <LeadsTable
+                rows={displayList}
+                tab={tab}
+                today={today}
+                selected={selected}
+                onToggle={toggleOne}
+                onToggleAll={toggleAll}
+                onOpenCall={(l) => nav({ to: "/leads/$id", params: { id: l.id }, search: { logCall: "1" } })}
+                onUndoCall={(l) => {
+                  if (confirm("Undo this call? This clears its call history and moves it back to All Leads.")) {
+                    undoCall.mutate(l);
+                  }
+                }}
+                onToggleEmail={(l) =>
+                  quickToggle.mutate({
+                    id: l.id,
+                    patch: {
+                      email_sent: !l.email_sent,
+                      deal_stage: !l.email_sent && l.deal_stage === "new_lead" ? "contacted" : l.deal_stage,
+                    },
+                  })
+                }
+              />
+            )}
+          </div>
+
+          <div className="md:hidden bg-card rounded-xl border border-border overflow-hidden">
             {listQ.isLoading ? (
               <div className="p-6 text-sm text-muted-foreground">Loading…</div>
             ) : displayList.length === 0 ? (
@@ -440,6 +642,16 @@ function LeadsPage() {
           </div>
         </>
       )}
+      <CsvImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onImported={() => {
+          qc.invalidateQueries({ queryKey: ["leads-list"] });
+          qc.invalidateQueries({ queryKey: ["leads-total"] });
+          qc.invalidateQueries({ queryKey: ["lead-batches"] });
+          qc.invalidateQueries({ queryKey: ["leads-left-to-call"] });
+        }}
+      />
     </AppShell>
   );
 }

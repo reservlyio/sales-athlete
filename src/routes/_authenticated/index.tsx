@@ -4,14 +4,18 @@ import { useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { todayISO, fmtDate } from "@/lib/crm";
-import { Flame, Trophy, Target, Phone } from "lucide-react";
+import { Flame, Trophy, Target, Phone, UserCheck, ListTodo } from "lucide-react";
+import { tbilisiTodayISO, tbilisiWeekStartISO } from "@/lib/tbilisi";
+import { countDialsToday, countOwnerConversations } from "@/lib/daily-numbers";
 
 export const Route = createFileRoute("/_authenticated/")({
   head: () => ({ meta: [{ title: "Today — Sales Command Center" }] }),
   component: Dashboard,
 });
 
-type CallRow = { call_date: string };
+type CallRow = { call_date: string; result: string };
+
+const OWNER_TALKS_WEEKLY_GOAL = 40;
 type Lead = { id: string; company: string; phone: string | null; next_follow_up: string | null };
 type Settings = { daily_goal: number; work_days: number[] };
 
@@ -70,7 +74,7 @@ function Dashboard() {
       from.setDate(from.getDate() - 90);
       const { data, error } = await supabase
         .from("call_logs")
-        .select("call_date")
+        .select("call_date,result")
         .gte("call_date", toISO(from));
       if (error) throw error;
       return data as CallRow[];
@@ -83,6 +87,7 @@ function Dashboard() {
       const { data, error } = await supabase
         .from("leads")
         .select("id,company,phone,next_follow_up")
+        .is("deleted_at", null)
         .lte("next_follow_up", today)
         .neq("deal_stage", "client")
         .neq("deal_stage", "lost")
@@ -92,6 +97,28 @@ function Dashboard() {
       return (data ?? []) as Lead[];
     },
   });
+
+  const leftToCallQ = useQuery({
+    queryKey: ["leads-left-to-call"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("leads")
+        .select("*", { count: "exact", head: true })
+        .is("deleted_at", null)
+        .eq("called", false)
+        .neq("deal_stage", "lost")
+        .neq("deal_stage", "client");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+
+  const tbilisiToday = tbilisiTodayISO();
+  const weekStart = tbilisiWeekStartISO(tbilisiToday);
+  const calls = callsQ.data ?? [];
+  const dialsToday = countDialsToday(calls, tbilisiToday);
+  const ownerTalks = countOwnerConversations(calls, weekStart, tbilisiToday);
+  const ownerPct = Math.min(100, Math.round((ownerTalks / OWNER_TALKS_WEEKLY_GOAL) * 100));
 
   const stats = useMemo(() => {
     const byDay = new Map<string, number>();
@@ -111,7 +138,7 @@ function Dashboard() {
     return { todayCalls, thisWeek, lastWeek, streak };
   }, [callsQ.data, goal, workDays, today]);
 
-  const pct = Math.min(100, Math.round((stats.todayCalls / goal) * 100));
+  const pct = Math.min(100, Math.round((dialsToday / goal) * 100));
   const diff = stats.thisWeek - stats.lastWeek;
   const newRecord = stats.thisWeek > stats.lastWeek && stats.thisWeek > 0;
 
@@ -135,17 +162,41 @@ function Dashboard() {
           </Link>
         </div>
         <div className="flex items-baseline gap-2 mb-3">
-          <span className="stat-num text-5xl md:text-6xl font-bold text-primary">{stats.todayCalls}</span>
+          <span className="stat-num text-5xl md:text-6xl font-bold text-primary">{dialsToday}</span>
           <span className="stat-num text-2xl text-muted-foreground">/ {goal}</span>
           <span className="ml-auto text-sm text-muted-foreground stat-num">{pct}%</span>
         </div>
         <div className="progress-track">
           <div className="progress-fill" style={{ width: `${pct}%` }} />
         </div>
-        {stats.todayCalls >= goal && (
+        {dialsToday >= goal && (
           <div className="mt-3 text-sm text-success font-semibold">✓ Goal hit — streak secured.</div>
         )}
       </section>
+
+      {/* Owner conversations + leads left */}
+      <div className="grid grid-cols-2 gap-3 md:gap-4 mb-4">
+        <section className="bg-card rounded-xl p-5 border border-border">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+            <UserCheck className="size-4" /> Owner conversations this week
+          </div>
+          <div className="flex items-baseline gap-2 mb-3">
+            <span className="stat-num text-4xl font-bold text-primary">{ownerTalks}</span>
+            <span className="stat-num text-xl text-muted-foreground">/ {OWNER_TALKS_WEEKLY_GOAL}</span>
+          </div>
+          <div className="progress-track">
+            <div className="progress-fill" style={{ width: `${ownerPct}%` }} />
+          </div>
+          <div className="text-[11px] text-muted-foreground mt-2">Counts "Talked to owner" and "Transferred" calls, Mon–Sun.</div>
+        </section>
+        <section className="bg-card rounded-xl p-5 border border-border">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+            <ListTodo className="size-4" /> Leads left to call
+          </div>
+          <div className="stat-num text-4xl font-bold">{leftToCallQ.data ?? "…"}</div>
+          <Link to="/leads" className="text-xs text-muted-foreground hover:text-primary mt-1 inline-block">Open leads →</Link>
+        </section>
+      </div>
 
       {/* Streak + week */}
       <div className="grid grid-cols-2 gap-3 md:gap-4 mb-16">
