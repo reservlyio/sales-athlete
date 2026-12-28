@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/AppShell";
-import { STAGE_COLOR, STAGE_LABEL, DEAL_STAGES, todayISO, fmtDate } from "@/lib/crm";
+import { STAGE_COLOR, STAGE_LABEL, STAGE_DOT, DEAL_STAGES, todayISO, fmtDate } from "@/lib/crm";
 import { CsvImportDialog } from "@/components/CsvImportDialog";
 import { LeadsTable } from "@/components/LeadsTable";
 import { FilterMenu, type FilterField } from "@/components/FilterMenu";
@@ -25,7 +25,7 @@ export const Route = createFileRoute("/_authenticated/leads/")({
   component: LeadsPage,
 });
 
-type Tab = "all" | "followups" | "called" | "contacted" | "meeting" | "analytics";
+type Tab = "all" | "followups" | "analytics";
 type Range = "day" | "week" | "month";
 
 type Lead = LeadListItem;
@@ -54,9 +54,6 @@ function applyFilters<Q extends { eq: (...a: any[]) => Q; ilike: (...a: any[]) =
 const TABS: { id: Tab; label: string }[] = [
   { id: "all", label: "All leads" },
   { id: "followups", label: "Follow-ups" },
-  { id: "called", label: "Called" },
-  { id: "contacted", label: "Contacted" },
-  { id: "meeting", label: "Meeting booked" },
   { id: "analytics", label: "Analytics" },
 ];
 
@@ -135,7 +132,10 @@ function LeadsPage() {
       const cols =
         "id,company,contact_name,title,phone,email,location,batch,deal_stage,called,email_sent,next_follow_up,last_contact_date,created_at,updated_at";
 
-      if (tab === "all") {
+      // All leads with no Called/Stage filter is the call queue: not called yet, plus follow-ups due.
+      // Once Called or Stage is filtered, show exactly what the filter asks for.
+      const queueMode = tab === "all" && filters.called === "any" && !filters.stage;
+      if (queueMode) {
         const base = supabase
           .from("leads")
           .select(cols)
@@ -181,12 +181,10 @@ function LeadsPage() {
           .neq("deal_stage", "lost")
           .neq("deal_stage", "client")
           .order("next_follow_up", { ascending: true });
-      } else if (tab === "called") {
-        q = q.eq("called", true).order("updated_at", { ascending: false });
-      } else if (tab === "contacted") {
-        q = q.eq("email_sent", true).eq("called", false).order("created_at", { ascending: true });
-      } else if (tab === "meeting") {
-        q = q.eq("deal_stage", "meeting_booked").order("created_at", { ascending: true });
+      } else if (filters.called === "called") {
+        q = q.order("updated_at", { ascending: false });
+      } else {
+        q = q.order("created_at", { ascending: true });
       }
       q = applyFilters(q, filters);
       if (search.trim()) {
@@ -304,11 +302,11 @@ function LeadsPage() {
   const empty = (totalQ.data ?? 0) === 0;
   const filterFields: FilterField[] = [
     { key: "batch", label: "Batch", icon: Layers, empty: "", options: (batchesQ.data ?? []).map((b) => ({ value: b, label: b })) },
-    { key: "stage", label: "Stage", icon: CircleDot, empty: "", options: DEAL_STAGES.map((st) => ({ value: st.value, label: st.label })) },
-    { key: "called", label: "Called", icon: Phone, empty: "any", options: [{ value: "not_called", label: "Not called" }, { value: "called", label: "Called" }] },
+    { key: "stage", label: "Stage", icon: CircleDot, empty: "", options: DEAL_STAGES.map((st) => ({ value: st.value, label: st.label, dot: STAGE_DOT[st.value] })) },
+    { key: "called", label: "Called", icon: Phone, empty: "any", options: [{ value: "not_called", label: "Not called", dot: "bg-muted-foreground/50" }, { value: "called", label: "Called", dot: "bg-success" }] },
     { key: "state", label: "State", icon: MapPin, empty: "", options: US_STATES.map((st) => ({ value: st.value, label: st.label })) },
-    { key: "hasEmail", label: "Email", icon: Mail, empty: "any", options: [{ value: "yes", label: "Has email" }, { value: "no", label: "No email" }] },
-    { key: "hasOwner", label: "Owner name", icon: User, empty: "any", options: [{ value: "yes", label: "Has owner name" }, { value: "no", label: "No owner name" }] },
+    { key: "hasEmail", label: "Email", icon: Mail, empty: "any", options: [{ value: "yes", label: "Has email", dot: "bg-success" }, { value: "no", label: "No email", dot: "bg-muted-foreground/50" }] },
+    { key: "hasOwner", label: "Owner name", icon: User, empty: "any", options: [{ value: "yes", label: "Has owner name", dot: "bg-success" }, { value: "no", label: "No owner name", dot: "bg-muted-foreground/50" }] },
   ];
 
   const bulkBtn = "h-8 rounded-lg px-2.5 text-sm transition-colors hover:bg-muted disabled:opacity-50";
@@ -422,7 +420,7 @@ function LeadsPage() {
               <span className="mx-1 h-5 w-px bg-border" />
               <MenuSelect
                 label="Set stage"
-                options={DEAL_STAGES.map((st) => ({ value: st.value, label: st.label }))}
+                options={DEAL_STAGES.map((st) => ({ value: st.value, label: st.label, dot: STAGE_DOT[st.value] }))}
                 onPick={(v) => bulkUpdate.mutate({ deal_stage: v })}
                 disabled={bulkUpdate.isPending}
               />
@@ -581,7 +579,7 @@ function LeadsPage() {
                           <button
                             onClick={(e) => {
                               e.preventDefault();
-                              if (tab === "called" && l.called) {
+                              if (l.called) {
                                 if (confirm("Undo this call? This clears its call history and moves it back to All leads.")) {
                                   undoCall.mutate(l);
                                 }
@@ -589,7 +587,7 @@ function LeadsPage() {
                               }
                               nav({ to: "/leads/$id", params: { id: l.id }, search: { logCall: "1" } });
                             }}
-                            title={tab === "called" && l.called ? "Undo call — move back to All Leads" : "Go to lead and log a call"}
+                            title={l.called ? "Undo call and move back to All leads" : "Go to lead and log a call"}
                             className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 md:px-4 md:py-2 rounded-full border transition-colors select-none ${
                               l.called ? "bg-success/10 border-success/30 text-success" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                             }`}

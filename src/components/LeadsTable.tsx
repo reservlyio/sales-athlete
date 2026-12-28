@@ -143,8 +143,8 @@ export function LeadsTable({
                     <Toggle
                       on={l.called}
                       label="Called"
-                      title={tab === "called" && l.called ? "Undo call and move back to All leads" : "Open the lead and log a call"}
-                      onClick={() => (tab === "called" && l.called ? onUndoCall(l) : onOpenCall(l))}
+                      title={l.called ? "Undo call and move back to All leads" : "Open the lead and log a call"}
+                      onClick={() => (l.called ? onUndoCall(l) : onOpenCall(l))}
                     />
                     <Toggle on={l.email_sent} label="Emailed" title="Mark email sent" onClick={() => onToggleEmail(l)} />
                   </div>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, ChevronDown, Plus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; dot?: string };
 
 /** A small Notion-style menu: a quiet trigger that opens a light list. */
 export function MenuSelect({
@@ -77,7 +77,10 @@ export function MenuSelect({
                 onClick={() => pick(o.value)}
                 className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted"
               >
-                <span className={value === o.value ? "font-semibold text-primary" : ""}>{o.label}</span>
+                <span className={`inline-flex items-center gap-2.5 ${value === o.value ? "font-semibold text-primary" : ""}`}>
+                  {o.dot && <span className={`size-2 shrink-0 rounded-full ${o.dot}`} />}
+                  {o.label}
+                </span>
                 {value === o.value && <Check className="size-4 text-primary" />}
               </button>
             </li>

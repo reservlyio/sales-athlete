@@ -34,6 +34,15 @@ export const STAGE_COLOR: Record<string, string> = {
   lost: "bg-destructive/10 text-destructive",
 };
 
+export const STAGE_DOT: Record<string, string> = {
+  new_lead: "bg-muted-foreground/50",
+  contacted: "bg-blue-600",
+  follow_up: "bg-amber-500",
+  meeting_booked: "bg-primary",
+  client: "bg-success",
+  lost: "bg-destructive",
+};
+
 export function dateToISO(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }

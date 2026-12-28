@@ -3,7 +3,7 @@ import { ChevronLeft, ListFilter, Plus, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
-export type FilterOption = { value: string; label: string };
+export type FilterOption = { value: string; label: string; dot?: string };
 export type FilterField = {
   key: string;
   label: string;
@@ -142,7 +142,8 @@ function FilterChip({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const label = field.options.find((o) => o.value === value)?.label ?? value;
+  const opt = field.options.find((o) => o.value === value);
+  const label = opt?.label ?? value;
 
   return (
     <span className="inline-flex items-center rounded-lg border border-primary/30 bg-secondary text-sm text-secondary-foreground">
@@ -157,7 +158,11 @@ function FilterChip({
           <button type="button" className="inline-flex items-center gap-1.5 py-1.5 pl-2.5 pr-1">
             <field.icon className="size-3.5" />
             <span>
-              {field.label}: <b className="font-semibold">{label}</b>
+              {field.label}:{" "}
+              <b className="inline-flex items-center gap-1.5 font-semibold">
+                {opt?.dot && <span className={`size-2 rounded-full ${opt.dot}`} />}
+                {label}
+              </b>
             </span>
           </button>
         </PopoverTrigger>
@@ -223,10 +228,11 @@ function OptionList({
             <button
               type="button"
               onClick={() => onPick(o.value)}
-              className={`flex w-full items-center rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted ${
+              className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-muted ${
                 current === o.value ? "font-semibold text-primary" : ""
               }`}
             >
+              {o.dot && <span className={`size-2 shrink-0 rounded-full ${o.dot}`} />}
               {o.label}
             </button>
           </li>
