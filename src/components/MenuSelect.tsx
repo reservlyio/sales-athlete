@@ -12,6 +12,7 @@ export function MenuSelect({
   onPick,
   disabled,
   align = "start",
+  side = "bottom",
   search,
   createLabel,
   triggerClassName = "h-8 rounded-lg px-2.5 text-sm hover:bg-muted",
@@ -21,7 +22,8 @@ export function MenuSelect({
   value?: string;
   onPick: (value: string) => void;
   disabled?: boolean;
-  align?: "start" | "end";
+  align?: "start" | "end" | "center";
+  side?: "top" | "bottom";
   /** Show a search box (and, with createLabel, let a new value be typed). */
   search?: string;
   createLabel?: (typed: string) => string;
@@ -53,10 +55,10 @@ export function MenuSelect({
           className={`inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 ${triggerClassName}`}
         >
           {label}
-          <ChevronDown className="size-3.5 text-muted-foreground" />
+          <ChevronDown className="size-3.5 opacity-60" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align={align} className="w-60 rounded-xl p-1.5">
+      <PopoverContent align={align} side={side} sideOffset={8} className="w-60 rounded-xl p-1.5">
         {search !== undefined && (
           <input
             autoFocus

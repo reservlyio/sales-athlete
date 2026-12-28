@@ -14,7 +14,7 @@ import { importFromNotion } from "@/lib/notion-import.functions";
 import { analyzeObjections, generateCoaching } from "@/lib/analytics.functions";
 import { getCallStatus } from "@/lib/call-timezone";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, Plus, Phone, Mail, CalendarClock, Clock, Sparkles, BarChart3, ChevronDown, Archive, FileUp, Layers, CircleDot, MapPin, User } from "lucide-react";
+import { Search, Plus, Phone, Mail, CalendarClock, Clock, Sparkles, BarChart3, ChevronDown, Archive, FileUp, X, Layers, CircleDot, MapPin, User } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/leads/")({
@@ -309,7 +309,7 @@ function LeadsPage() {
     { key: "hasOwner", label: "Owner name", icon: User, empty: "any", options: [{ value: "yes", label: "Has owner name", dot: "bg-success" }, { value: "no", label: "No owner name", dot: "bg-muted-foreground/50" }] },
   ];
 
-  const bulkBtn = "h-8 rounded-lg px-2.5 text-sm transition-colors hover:bg-muted disabled:opacity-50";
+  const barBtn = "h-8 rounded-lg px-3 text-sm text-background transition-colors hover:bg-background/10 disabled:opacity-50";
 
   const selectCls =
     "appearance-none bg-card border border-border rounded-md pl-3 pr-7 py-2 text-sm focus:outline-none focus:border-primary";
@@ -415,57 +415,80 @@ function LeadsPage() {
           </div>
 
           {selected.size > 0 && (
-            <div className="mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-border bg-card px-2 py-1.5 text-sm">
-              <span className="px-2 font-semibold stat-num">{selected.size} selected</span>
-              <span className="mx-1 h-5 w-px bg-border" />
-              <MenuSelect
-                label="Set stage"
-                options={DEAL_STAGES.map((st) => ({ value: st.value, label: st.label, dot: STAGE_DOT[st.value] }))}
-                onPick={(v) => bulkUpdate.mutate({ deal_stage: v })}
-                disabled={bulkUpdate.isPending}
-              />
-              <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: true })} className={bulkBtn}>Mark called</button>
-              <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: false })} className={bulkBtn}>Mark not called</button>
-              <MenuSelect
-                label="Move to batch"
-                options={(batchesQ.data ?? []).map((b) => ({ value: b, label: b }))}
-                search="Find or name a batch"
-                createLabel={(t) => `New batch "${t}"`}
-                onPick={(v) => bulkUpdate.mutate({ batch: v })}
-                disabled={bulkUpdate.isPending}
-              />
-              <span className="mx-1 h-5 w-px bg-border" />
-              {confirmArchive ? (
-                <span className="inline-flex items-center gap-1 rounded-lg bg-destructive/10 pl-2.5 pr-1 text-sm text-destructive">
-                  Archive {selected.size}? You can restore them later
-                  <button
-                    disabled={bulkUpdate.isPending}
-                    onClick={() => {
-                      bulkUpdate.mutate({ deleted_at: new Date().toISOString() });
-                      setConfirmArchive(false);
-                    }}
-                    className="ml-1 h-7 rounded-md bg-destructive px-2.5 text-sm font-semibold text-destructive-foreground"
-                  >
-                    Archive
-                  </button>
-                  <button onClick={() => setConfirmArchive(false)} className="h-7 rounded-md px-2 text-sm text-muted-foreground hover:bg-card">
-                    Cancel
-                  </button>
-                </span>
-              ) : (
+            <div className="fixed inset-x-0 bottom-24 z-40 flex justify-center px-4 md:bottom-6 md:left-60 animate-in fade-in slide-in-from-bottom-2 duration-200">
+              <div className="flex flex-wrap items-center gap-0.5 rounded-xl bg-foreground p-1.5 text-sm text-background shadow-[0_8px_24px_rgba(20,19,21,0.18)]">
+                <span className="pl-2.5 pr-1 font-semibold stat-num">{selected.size} selected</span>
                 <button
-                  disabled={bulkUpdate.isPending}
-                  onClick={() => setConfirmArchive(true)}
-                  className="h-8 rounded-lg px-2.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
+                  onClick={() => setSelected(new Set())}
+                  aria-label="Clear selection"
+                  className="inline-flex size-7 items-center justify-center rounded-md text-background/60 transition-colors hover:bg-background/10 hover:text-background"
                 >
-                  Archive
+                  <X className="size-4" />
                 </button>
-              )}
-              <button onClick={() => setSelected(new Set())} className="ml-auto h-8 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Clear</button>
+                <span className="mx-1 h-5 w-px bg-background/20" />
+                {confirmArchive ? (
+                  <span className="inline-flex items-center gap-1 pl-1.5">
+                    Archive {selected.size}? You can restore them later
+                    <button
+                      disabled={bulkUpdate.isPending}
+                      onClick={() => {
+                        bulkUpdate.mutate({ deleted_at: new Date().toISOString() });
+                        setConfirmArchive(false);
+                      }}
+                      className="ml-1.5 h-8 rounded-lg bg-destructive px-3 font-semibold text-destructive-foreground transition-colors hover:bg-destructive/90"
+                    >
+                      Archive
+                    </button>
+                    <button onClick={() => setConfirmArchive(false)} className={barBtn}>
+                      Cancel
+                    </button>
+                  </span>
+                ) : (
+                  <>
+                    <MenuSelect
+                      side="top"
+                      label="Stage"
+                      options={DEAL_STAGES.map((st) => ({ value: st.value, label: st.label, dot: STAGE_DOT[st.value] }))}
+                      onPick={(v) => bulkUpdate.mutate({ deal_stage: v })}
+                      disabled={bulkUpdate.isPending}
+                      triggerClassName={barBtn}
+                    />
+                    <MenuSelect
+                      side="top"
+                      label="Called"
+                      options={[
+                        { value: "yes", label: "Mark called", dot: "bg-success" },
+                        { value: "no", label: "Mark not called", dot: "bg-muted-foreground/50" },
+                      ]}
+                      onPick={(v) => bulkUpdate.mutate({ called: v === "yes" })}
+                      disabled={bulkUpdate.isPending}
+                      triggerClassName={barBtn}
+                    />
+                    <MenuSelect
+                      side="top"
+                      label="Batch"
+                      options={(batchesQ.data ?? []).map((b) => ({ value: b, label: b }))}
+                      search="Find or name a batch"
+                      createLabel={(t) => `New batch "${t}"`}
+                      onPick={(v) => bulkUpdate.mutate({ batch: v })}
+                      disabled={bulkUpdate.isPending}
+                      triggerClassName={barBtn}
+                    />
+                    <span className="mx-1 h-5 w-px bg-background/20" />
+                    <button
+                      disabled={bulkUpdate.isPending}
+                      onClick={() => setConfirmArchive(true)}
+                      className="h-8 rounded-lg px-3 text-red-300 transition-colors hover:bg-background/10"
+                    >
+                      Archive
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
           )}
 
-          <div className="hidden md:block bg-card rounded-xl border border-border overflow-hidden">
+          <div className={`hidden md:block bg-card rounded-xl border border-border overflow-hidden ${selected.size > 0 ? "mb-24" : ""}`}>
             {listQ.isLoading ? (
               <div className="p-6 text-sm text-muted-foreground">Loading…</div>
             ) : displayList.length === 0 ? (
