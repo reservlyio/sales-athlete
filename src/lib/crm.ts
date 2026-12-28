@@ -26,12 +26,12 @@ export const STAGE_LABEL: Record<string, string> = Object.fromEntries(
 );
 
 export const STAGE_COLOR: Record<string, string> = {
-  new_lead: "bg-gray-500/15 text-gray-400",
-  contacted: "bg-blue-500/15 text-blue-400",
-  follow_up: "bg-amber-500/15 text-amber-400",
-  meeting_booked: "bg-purple-500/15 text-purple-400",
-  client: "bg-emerald-500/15 text-emerald-400",
-  lost: "bg-red-500/15 text-red-400",
+  new_lead: "bg-muted text-muted-foreground",
+  contacted: "bg-blue-600/10 text-blue-700",
+  follow_up: "bg-amber-500/15 text-amber-800",
+  meeting_booked: "bg-secondary text-secondary-foreground",
+  client: "bg-success/10 text-success",
+  lost: "bg-destructive/10 text-destructive",
 };
 
 export function dateToISO(d: Date) {

@@ -212,7 +212,7 @@ function SettingsPage() {
         <div className="bg-card border border-border rounded-xl p-4 mb-8">
           <CollapsibleTrigger className="w-full flex items-center justify-between cursor-pointer">
             <div className="flex items-center gap-2">
-              <Video className="h-5 w-5 text-green-500" />
+              <Video className="h-5 w-5 text-success" />
               <span className="font-semibold">Training</span>
             </div>
             <ChevronDown

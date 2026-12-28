@@ -105,7 +105,7 @@ export function LeadsTable({
                       </span>
                       <span
                         className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                          callStatus.isOpenNow ? "bg-emerald-500/15 text-emerald-500" : "bg-muted text-muted-foreground"
+                          callStatus.isOpenNow ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
                         }`}
                       >
                         {callStatus.isOpenNow ? "Open now" : callStatus.statusLabel}
@@ -155,19 +155,19 @@ export function LeadsTable({
                       onClick={() => (tab === "called" && l.called ? onUndoCall(l) : onOpenCall(l))}
                       title={tab === "called" && l.called ? "Undo call — move back to All Leads" : "Go to lead and log a call"}
                       className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-all ${
-                        l.called ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                        l.called ? "bg-success/10 border-success/30 text-success" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                       }`}
                     >
-                      <span className={`size-2 rounded-full shrink-0 ${l.called ? "bg-emerald-500" : "bg-muted-foreground/40"}`} /> Called
+                      <span className={`size-2 rounded-full shrink-0 ${l.called ? "bg-success" : "bg-muted-foreground/40"}`} /> Called
                     </button>
                     <button
                       type="button"
                       onClick={() => onToggleEmail(l)}
                       className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-all ${
-                        l.email_sent ? "bg-blue-500/10 border-blue-500/30 text-blue-400" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                        l.email_sent ? "bg-blue-600/10 border-blue-600/30 text-blue-700" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                       }`}
                     >
-                      <span className={`size-2 rounded-full shrink-0 ${l.email_sent ? "bg-blue-400" : "bg-muted-foreground/40"}`} /> Emailed
+                      <span className={`size-2 rounded-full shrink-0 ${l.email_sent ? "bg-blue-600" : "bg-muted-foreground/40"}`} /> Emailed
                     </button>
                   </div>
                 </td>

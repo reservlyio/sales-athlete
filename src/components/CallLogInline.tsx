@@ -135,7 +135,7 @@ export function CallLogInline({
                   onClick={() => { setResult(r); if (r !== "Objection/Not Interested") setObjectionSource(null); }}
                   className={`text-xs py-3 px-3 rounded-xl border font-bold transition-all leading-tight ${
                     result === r
-                      ? "bg-primary text-primary-foreground border-primary shadow-md shadow-primary/30"
+                      ? "bg-primary text-primary-foreground border-primary"
                       : "bg-muted/30 border-border text-foreground hover:border-primary/50"
                   }`}
                 >
@@ -148,7 +148,7 @@ export function CallLogInline({
               onClick={() => setResult("Meeting Booked")}
               className={`w-full text-sm py-3 px-4 rounded-xl border font-bold transition-all ${
                 result === "Meeting Booked"
-                  ? "bg-success text-white border-success shadow-md shadow-success/30"
+                  ? "bg-success text-white border-success"
                   : "bg-success/10 border-success/40 text-success hover:bg-success/20 hover:border-success/60"
               }`}
             >
@@ -166,7 +166,7 @@ export function CallLogInline({
                     onClick={() => setObjectionSource(s.value)}
                     className={`text-xs py-2.5 px-3 rounded-xl border font-bold transition-all ${
                       objectionSource === s.value
-                        ? "bg-primary text-primary-foreground border-primary shadow-md shadow-primary/30"
+                        ? "bg-primary text-primary-foreground border-primary"
                         : "bg-muted/30 border-border text-foreground hover:border-primary/50"
                     }`}
                   >
@@ -238,7 +238,7 @@ export function CallLogInline({
         <button
           onClick={() => log.mutate()}
           disabled={log.isPending || (result === "Objection/Not Interested" && !objectionSource)}
-          className="w-full bg-gradient-to-r from-primary to-success text-primary-foreground rounded-xl py-3 font-bold text-base shadow-lg disabled:opacity-50"
+          className="w-full bg-primary text-primary-foreground rounded-full py-3 font-bold text-base disabled:opacity-50"
         >
           {log.isPending ? "Saving…" : "Save call"}
         </button>
