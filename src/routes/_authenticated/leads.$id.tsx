@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { AppShell } from "@/components/AppShell";
-import { CALL_RESULTS, OBJECTION_SOURCES, DEAL_STAGES, STAGE_COLOR, STAGE_LABEL, todayISO, fmtDate, dateToISO } from "@/lib/crm";
+import { CALL_RESULTS, OBJECTION_SOURCES, DEAL_STAGES, STAGE_COLOR, STAGE_LABEL, todayISO, fmtDate, dateToISO, formatPhone } from "@/lib/crm";
 import { parseFollowUpDate } from "@/lib/ai.functions";
 import { parseFollowUpRegex } from "@/lib/follow-up-parser";
 import { toast } from "sonner";
@@ -147,7 +147,7 @@ function LeadDetail() {
         ) : (
           (lead.contact_name || lead.title || lead.phone || lead.email) && (
             <p className="text-sm text-muted-foreground">
-              {[lead.contact_name, lead.title, lead.phone, lead.email].filter(Boolean).join(" · ")}
+              {[lead.contact_name, lead.title, formatPhone(lead.phone), lead.email].filter(Boolean).join(" · ")}
             </p>
           )
         )}

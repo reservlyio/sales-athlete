@@ -33,6 +33,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-control: var(--control);
 }
 
 /* Reservly design system (light): soft grey ground, white cards, flat purple */
@@ -62,6 +63,7 @@
   --border: hsl(262 18% 88%);
   --input: hsl(262 18% 88%);
   --ring: hsl(268 100% 41%);
+  --control: hsl(270 3% 54%);
 }
 
 @layer base {

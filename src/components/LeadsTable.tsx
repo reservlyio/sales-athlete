@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { CalendarClock, Clock } from "lucide-react";
+import { Check } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { STAGE_COLOR, STAGE_LABEL, fmtDate } from "@/lib/crm";
+import { STAGE_COLOR, STAGE_LABEL, fmtDate, formatPhone } from "@/lib/crm";
 import { getCallStatus } from "@/lib/call-timezone";
 import type { LeadListItem } from "@/lib/lead-types";
 
@@ -33,25 +33,25 @@ export function LeadsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1180px] text-sm">
-        <thead className="bg-muted/30 text-left text-[11px] text-muted-foreground">
+      <table className="w-full min-w-[860px] text-sm">
+        <thead className="border-b border-border text-left text-xs font-medium text-muted-foreground [&_th]:whitespace-nowrap [&_th]:font-medium">
           <tr>
-            <th className="w-10 px-3 py-3">
+            <th className="w-10 px-2.5 py-3">
               <Checkbox
                 aria-label="Select all visible leads"
                 checked={allSelected ? true : someSelected ? "indeterminate" : false}
                 onCheckedChange={(checked) => onToggleAll(checked === true)}
               />
             </th>
-            <th className="px-3 py-3">Company</th>
-            <th className="px-3 py-3">Contact</th>
-            <th className="px-3 py-3">Phone</th>
-            <th className="px-3 py-3">Email</th>
-            <th className="px-3 py-3">Location</th>
-            <th className="px-3 py-3">Batch</th>
-            <th className="px-3 py-3">Stage</th>
-            <th className="px-3 py-3">Follow-up</th>
-            <th className="px-3 py-3 text-right">Actions</th>
+            <th className="px-2.5 py-3">Company</th>
+            <th className="px-2.5 py-3">Contact</th>
+            <th className="px-2.5 py-3">Phone</th>
+            <th className="px-2.5 py-3">Email</th>
+            <th className="px-2.5 py-3">Location</th>
+            <th className="hidden 2xl:table-cell px-2.5 py-3">Batch</th>
+            <th className="px-2.5 py-3">Stage</th>
+            <th className="px-2.5 py-3">Follow-up</th>
+            <th className="px-2.5 py-3 text-right">Done</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -59,9 +59,9 @@ export function LeadsTable({
             const fu = l.next_follow_up;
             let fuBadge: { color: string; label: string } | null = null;
             if (fu) {
-              if (fu < today) fuBadge = { color: "bg-destructive/20 text-destructive", label: `Overdue · ${fmtDate(fu)}` };
-              else if (fu === today) fuBadge = { color: "bg-warning/25 text-warning", label: "Due today" };
-              else fuBadge = { color: "bg-primary/15 text-primary", label: `Follow up ${fmtDate(fu)}` };
+              if (fu < today) fuBadge = { color: "text-destructive font-semibold", label: `Overdue · ${fmtDate(fu)}` };
+              else if (fu === today) fuBadge = { color: "text-warning font-semibold", label: "Today" };
+              else fuBadge = { color: "text-foreground", label: fmtDate(fu) };
             }
             const effectiveStage =
               l.deal_stage === "contacted" && !l.email_sent
@@ -73,102 +73,80 @@ export function LeadsTable({
             const stageColor = effectiveStage === "called_only" ? "bg-accent text-accent-foreground" : STAGE_COLOR[effectiveStage] || "";
 
             return (
-              <tr key={l.id} className="hover:bg-accent/20">
-                <td className="px-3 py-3 align-top">
+              <tr key={l.id} className={`transition-colors ${selected.has(l.id) ? "bg-secondary/60" : "hover:bg-muted/50"}`}>
+                <td className="px-2.5 py-3 align-top">
                   <Checkbox
                     aria-label={`Select ${l.company}`}
                     checked={selected.has(l.id)}
                     onCheckedChange={() => onToggle(l.id)}
                   />
                 </td>
-                <td className="max-w-56 px-3 py-3 align-top">
+                <td className="max-w-52 px-2.5 py-3 align-top">
                   <Link to="/leads/$id" params={{ id: l.id }} className="block truncate font-medium hover:text-primary">
                     {l.company}
                   </Link>
-                  {tab === "all" && callStatus.timezone && (
-                    <div className="mt-1.5 flex flex-wrap gap-1">
-                      <span
-                        title={
-                          callStatus.source === "address"
-                            ? "Couldn't confirm from the phone number (toll-free or non-US) — using the saved address instead, which may not match where the line actually rings."
-                            : undefined
-                        }
-                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${
-                          callStatus.source === "address"
-                            ? "bg-warning/15 text-warning border border-dashed border-warning/40"
-                            : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        <Clock className="size-3" />
-                        {callStatus.localTimeLabel}
-                        {callStatus.source === "address" ? " · unverified" : ""}
-                      </span>
-                      <span
-                        className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${
-                          callStatus.isOpenNow ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {callStatus.isOpenNow ? "Open now" : callStatus.statusLabel}
-                      </span>
+                  {tab === "all" && (
+                    <div
+                      className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground stat-num"
+                      title={
+                        callStatus.source === "address"
+                          ? "Time comes from the saved address, not the phone number, so it may be off."
+                          : undefined
+                      }
+                    >
+                      {callStatus.timezone ? (
+                        <>
+                          <span className={`size-1.5 rounded-full ${callStatus.isOpenNow ? "bg-success" : "bg-muted-foreground/40"}`} />
+                          <span>{callStatus.localTimeLabel}</span>
+                          <span>·</span>
+                          <span className={callStatus.isOpenNow ? "text-success" : undefined}>
+                            {callStatus.isOpenNow ? "Open now" : callStatus.statusLabel}
+                          </span>
+                          {callStatus.source === "address" && <span>· from address</span>}
+                        </>
+                      ) : (
+                        <span>Local time unknown</span>
+                      )}
                     </div>
                   )}
-                  {tab === "all" && !callStatus.timezone && (
-                    <span className="mt-1.5 text-[11px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 bg-muted/50 text-muted-foreground/60">
-                      <Clock className="size-3" /> Unknown time
-                    </span>
-                  )}
                 </td>
-                <td className="max-w-44 px-3 py-3 align-top">
-                  <div className="truncate">{l.contact_name ?? "—"}</div>
+                <td className="max-w-32 px-2.5 py-3 align-top">
+                  <div className="truncate">{l.contact_name ?? <span className="text-muted-foreground">—</span>}</div>
                   {l.title && <div className="truncate text-xs text-muted-foreground">{l.title}</div>}
                 </td>
-                <td className="px-3 py-3 align-top whitespace-nowrap stat-num">
-                  {l.phone ? <a href={`tel:${l.phone}`} className="hover:text-primary">{l.phone}</a> : "—"}
+                <td className="px-2.5 py-3 align-top whitespace-nowrap stat-num">
+                  {l.phone ? <a href={`tel:${l.phone}`} className="hover:text-primary transition-colors">{formatPhone(l.phone)}</a> : <span className="text-muted-foreground">—</span>}
                 </td>
-                <td className="max-w-48 px-3 py-3 align-top">
+                <td className="max-w-32 px-2.5 py-3 align-top">
                   {l.email ? (
                     <a href={`mailto:${l.email}`} className="block truncate hover:text-primary" title={l.email}>{l.email}</a>
                   ) : (
-                    "—"
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </td>
-                <td className="max-w-40 px-3 py-3 align-top">
+                <td className="max-w-36 px-2.5 py-3 align-top">
                   <span className="block truncate" title={l.location ?? undefined}>{l.location ?? "—"}</span>
                 </td>
-                <td className="max-w-40 px-3 py-3 align-top">
-                  {l.batch ? <span className="block truncate text-xs" title={l.batch}>{l.batch}</span> : "—"}
+                <td className="hidden 2xl:table-cell max-w-40 px-2.5 py-3 align-top">
+                  {l.batch ? <span className="block truncate text-muted-foreground" title={l.batch}>{l.batch}</span> : <span className="text-muted-foreground">—</span>}
                 </td>
-                <td className="px-3 py-3 align-top whitespace-nowrap">
-                  <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded ${stageColor}`}>{stageLabel}</span>
+                <td className="px-2.5 py-3 align-top whitespace-nowrap">
+                  <span className={`text-xs font-medium px-1.5 py-0.5 rounded-md ${stageColor}`}>{stageLabel}</span>
                 </td>
-                <td className="px-3 py-3 align-top whitespace-nowrap">
+                <td className="px-2.5 py-3 align-top whitespace-nowrap">
                   {fuBadge ? (
-                    <span className={`text-[11px] font-semibold px-1.5 py-0.5 rounded inline-flex items-center gap-1 ${fuBadge.color}`}>
-                      <CalendarClock className="size-3" /> {fuBadge.label}
-                    </span>
-                  ) : "—"}
+                    <span className={`text-sm stat-num ${fuBadge.color}`}>{fuBadge.label}</span>
+                  ) : <span className="text-muted-foreground">—</span>}
                 </td>
-                <td className="px-3 py-3 align-top">
-                  <div className="flex justify-end gap-2 whitespace-nowrap">
-                    <button
-                      type="button"
+                <td className="px-2.5 py-2.5 align-top">
+                  <div className="flex justify-end gap-1 whitespace-nowrap">
+                    <Toggle
+                      on={l.called}
+                      label="Called"
+                      title={tab === "called" && l.called ? "Undo call and move back to All leads" : "Open the lead and log a call"}
                       onClick={() => (tab === "called" && l.called ? onUndoCall(l) : onOpenCall(l))}
-                      title={tab === "called" && l.called ? "Undo call — move back to All Leads" : "Go to lead and log a call"}
-                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
-                        l.called ? "bg-success/10 border-success/30 text-success" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-                      }`}
-                    >
-                      <span className={`size-2 rounded-full shrink-0 ${l.called ? "bg-success" : "bg-muted-foreground/40"}`} /> Called
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onToggleEmail(l)}
-                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors ${
-                        l.email_sent ? "bg-blue-600/10 border-blue-600/30 text-blue-700" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
-                      }`}
-                    >
-                      <span className={`size-2 rounded-full shrink-0 ${l.email_sent ? "bg-blue-600" : "bg-muted-foreground/40"}`} /> Emailed
-                    </button>
+                    />
+                    <Toggle on={l.email_sent} label="Emailed" title="Mark email sent" onClick={() => onToggleEmail(l)} />
                   </div>
                 </td>
               </tr>
@@ -177,5 +155,24 @@ export function LeadsTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function Toggle({ on, label, title, onClick }: { on: boolean; label: string; title: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      title={title}
+      aria-pressed={on}
+      onClick={onClick}
+      className={`inline-flex h-7 items-center gap-1 rounded-lg border px-1.5 text-xs font-medium transition-colors ${
+        on ? "border-success/30 bg-success/10 text-success" : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+      }`}
+    >
+      <span className={`inline-flex size-3.5 items-center justify-center rounded-[4px] border ${on ? "border-success bg-success text-success-foreground" : "border-control"}`}>
+        {on && <Check className="size-2.5" strokeWidth={3} />}
+      </span>
+      {label}
+    </button>
   );
 }

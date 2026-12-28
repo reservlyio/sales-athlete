@@ -309,6 +309,8 @@ function LeadsPage() {
     { key: "hasOwner", label: "Owner name", icon: User, empty: "any", options: [{ value: "yes", label: "Has owner name" }, { value: "no", label: "No owner name" }] },
   ];
 
+  const bulkBtn = "h-8 rounded-lg px-2.5 text-sm transition-colors hover:bg-muted disabled:opacity-50";
+
   const selectCls =
     "appearance-none bg-card border border-border rounded-md pl-3 pr-7 py-2 text-sm focus:outline-none focus:border-primary";
 
@@ -418,38 +420,44 @@ function LeadsPage() {
           </div>
 
           {selected.size > 0 && (
-            <div className="flex flex-wrap items-center gap-2 mb-3 rounded-xl border border-primary/40 bg-primary/5 px-3 py-2 text-sm">
-              <span className="font-semibold">{selected.size} selected</span>
-              <div className="relative">
+            <div className="mb-3 flex flex-wrap items-center gap-1 rounded-xl border border-border bg-card px-2 py-1.5 text-sm">
+              <span className="px-2 font-semibold stat-num">{selected.size} selected</span>
+              <span className="mx-1 h-5 w-px bg-border" />
+              <label className="relative">
                 <select
                   aria-label="Set stage for selected"
                   value=""
                   onChange={(e) => e.target.value && bulkUpdate.mutate({ deal_stage: e.target.value })}
-                  className={selectCls}
+                  className="h-8 appearance-none rounded-lg bg-transparent pl-2.5 pr-7 text-sm hover:bg-muted focus:outline-none"
                   disabled={bulkUpdate.isPending}
                 >
-                  <option value="">Set stage…</option>
+                  <option value="">Set stage</option>
                   {DEAL_STAGES.map((st) => (
                     <option key={st.value} value={st.value}>{st.label}</option>
                   ))}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-              </div>
-              <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: true })} className="rounded-md border border-border bg-card px-3 py-2 hover:border-primary">Mark called</button>
-              <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: false })} className="rounded-md border border-border bg-card px-3 py-2 hover:border-primary">Mark not called</button>
-              <input
-                value={bulkBatch}
-                onChange={(e) => setBulkBatch(e.target.value)}
-                placeholder="Batch name"
-                className="w-36 bg-card border border-border rounded-md px-2 py-2 text-sm focus:outline-none focus:border-primary"
-              />
-              <button
-                disabled={bulkUpdate.isPending || !bulkBatch.trim()}
-                onClick={() => bulkUpdate.mutate({ batch: bulkBatch.trim() })}
-                className="rounded-md border border-border bg-card px-3 py-2 hover:border-primary disabled:opacity-50"
+              </label>
+              <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: true })} className={bulkBtn}>Mark called</button>
+              <button disabled={bulkUpdate.isPending} onClick={() => bulkUpdate.mutate({ called: false })} className={bulkBtn}>Mark not called</button>
+              <form
+                className="flex items-center"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (bulkBatch.trim()) bulkUpdate.mutate({ batch: bulkBatch.trim() });
+                }}
               >
-                Set batch
-              </button>
+                <input
+                  value={bulkBatch}
+                  onChange={(e) => setBulkBatch(e.target.value)}
+                  placeholder="Move to batch…"
+                  className="h-8 w-40 rounded-lg bg-transparent px-2.5 text-sm hover:bg-muted focus:bg-card focus:outline-none focus:ring-1 focus:ring-primary"
+                />
+                {bulkBatch.trim() && (
+                  <button type="submit" disabled={bulkUpdate.isPending} className={bulkBtn}>Move</button>
+                )}
+              </form>
+              <span className="mx-1 h-5 w-px bg-border" />
               <button
                 disabled={bulkUpdate.isPending}
                 onClick={() => {
@@ -457,11 +465,11 @@ function LeadsPage() {
                     bulkUpdate.mutate({ deleted_at: new Date().toISOString() });
                   }
                 }}
-                className="rounded-md border border-destructive/40 bg-card px-3 py-2 text-destructive hover:bg-destructive/10"
+                className="h-8 rounded-lg px-2.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
               >
                 Archive
               </button>
-              <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-muted-foreground hover:text-foreground">Clear</button>
+              <button onClick={() => setSelected(new Set())} className="ml-auto h-8 rounded-lg px-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">Clear</button>
             </div>
           )}
 
