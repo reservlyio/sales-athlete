@@ -6,13 +6,14 @@ import { AppShell } from "@/components/AppShell";
 import { STAGE_COLOR, STAGE_LABEL, DEAL_STAGES, todayISO, fmtDate } from "@/lib/crm";
 import { CsvImportDialog } from "@/components/CsvImportDialog";
 import { LeadsTable } from "@/components/LeadsTable";
+import { FilterMenu, type FilterField } from "@/components/FilterMenu";
 import { US_STATES } from "@/lib/us-states";
 import type { LeadListItem } from "@/lib/lead-types";
 import { importFromNotion } from "@/lib/notion-import.functions";
 import { analyzeObjections, generateCoaching } from "@/lib/analytics.functions";
 import { getCallStatus } from "@/lib/call-timezone";
 import { useServerFn } from "@tanstack/react-start";
-import { Search, Plus, Upload, Phone, Mail, CalendarClock, Clock, Sparkles, BarChart3, ChevronDown, Archive, FileUp, X } from "lucide-react";
+import { Search, Plus, Phone, Mail, CalendarClock, Clock, Sparkles, BarChart3, ChevronDown, Archive, FileUp, Layers, CircleDot, MapPin, User } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/leads/")({
@@ -28,18 +29,24 @@ type Range = "day" | "week" | "month";
 
 type Lead = LeadListItem;
 type CalledFilter = "any" | "called" | "not_called";
-type Filters = { batch: string; stage: string; called: CalledFilter; state: string };
-const NO_FILTERS: Filters = { batch: "", stage: "", called: "any", state: "" };
+type YesNo = "any" | "yes" | "no";
+type Filters = { batch: string; stage: string; called: CalledFilter; state: string; hasEmail: YesNo; hasOwner: YesNo };
+const NO_FILTERS: Filters = { batch: "", stage: "", called: "any", state: "", hasEmail: "any", hasOwner: "any" };
 
 // Applies the batch / stage / called / state filters to any leads query.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyFilters<Q extends { eq: (...a: any[]) => Q; ilike: (...a: any[]) => Q }>(q: Q, f: Filters): Q {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyFilters<Q extends { eq: (...a: any[]) => Q; ilike: (...a: any[]) => Q; is: (...a: any[]) => Q; not: (...a: any[]) => Q }>(q: Q, f: Filters): Q {
   let out = q;
   if (f.batch) out = out.eq("batch", f.batch);
   if (f.stage) out = out.eq("deal_stage", f.stage);
   if (f.called === "called") out = out.eq("called", true);
   if (f.called === "not_called") out = out.eq("called", false);
   if (f.state) out = out.ilike("location", `%, ${f.state}%`);
+  if (f.hasEmail === "yes") out = out.not("email", "is", null);
+  if (f.hasEmail === "no") out = out.is("email", null);
+  if (f.hasOwner === "yes") out = out.not("contact_name", "is", null);
+  if (f.hasOwner === "no") out = out.is("contact_name", null);
   return out;
 }
 
@@ -63,7 +70,6 @@ function LeadsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [importOpen, setImportOpen] = useState(false);
   const [bulkBatch, setBulkBatch] = useState("");
-  const filtersActive = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS);
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) =>
     setFilters((f) => ({ ...f, [key]: value }));
 
@@ -75,14 +81,21 @@ function LeadsPage() {
   const batchesQ = useQuery({
     queryKey: ["lead-batches"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("leads")
-        .select("batch")
-        .is("deleted_at", null)
-        .not("batch", "is", null)
-        .limit(10000);
-      if (error) throw error;
-      return Array.from(new Set((data ?? []).map((r) => r.batch as string))).sort();
+      const found = new Set<string>();
+      const PAGE = 1000;
+      for (let from = 0; ; from += PAGE) {
+        const { data, error } = await supabase
+          .from("leads")
+          .select("batch")
+          .is("deleted_at", null)
+          .not("batch", "is", null)
+          .order("id")
+          .range(from, from + PAGE - 1);
+        if (error) throw error;
+        for (const r of data ?? []) found.add(r.batch as string);
+        if (!data || data.length < PAGE) break;
+      }
+      return Array.from(found).sort();
     },
   });
   const setSearch = (value: string) =>
@@ -287,6 +300,15 @@ function LeadsPage() {
     setSelected(checked ? new Set(displayList.map((r) => r.lead.id)) : new Set());
 
   const empty = (totalQ.data ?? 0) === 0;
+  const filterFields: FilterField[] = [
+    { key: "batch", label: "Batch", icon: Layers, empty: "", options: (batchesQ.data ?? []).map((b) => ({ value: b, label: b })) },
+    { key: "stage", label: "Stage", icon: CircleDot, empty: "", options: DEAL_STAGES.map((st) => ({ value: st.value, label: st.label })) },
+    { key: "called", label: "Called", icon: Phone, empty: "any", options: [{ value: "not_called", label: "Not called" }, { value: "called", label: "Called" }] },
+    { key: "state", label: "State", icon: MapPin, empty: "", options: US_STATES.map((st) => ({ value: st.value, label: st.label })) },
+    { key: "hasEmail", label: "Email", icon: Mail, empty: "any", options: [{ value: "yes", label: "Has email" }, { value: "no", label: "No email" }] },
+    { key: "hasOwner", label: "Owner name", icon: User, empty: "any", options: [{ value: "yes", label: "Has owner name" }, { value: "no", label: "No owner name" }] },
+  ];
+
   const selectCls =
     "appearance-none bg-card border border-border rounded-md pl-3 pr-7 py-2 text-sm focus:outline-none focus:border-primary";
 
@@ -305,15 +327,6 @@ function LeadsPage() {
             className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground rounded-md px-3 py-2 text-sm font-semibold"
           >
             <FileUp className="size-4" /> Import CSV
-          </button>
-          <button
-            onClick={() => importMut.mutate()}
-            disabled={importMut.isPending}
-            title="Re-sync all leads from Notion (replaces current list)"
-            className="hidden md:inline-flex items-center gap-1.5 bg-card border border-border rounded-md px-3 py-2 text-sm font-semibold hover:border-primary disabled:opacity-50"
-          >
-            <Upload className="size-4" />
-            {importMut.isPending ? "Syncing…" : empty ? "Import from Notion" : "Re-sync Notion"}
           </button>
           <Link
             to="/leads/archived"
@@ -389,47 +402,13 @@ function LeadsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 mb-3">
-            <div className="relative">
-              <select aria-label="Batch" value={filters.batch} onChange={(e) => setFilter("batch", e.target.value)} className={selectCls}>
-                <option value="">All batches</option>
-                {(batchesQ.data ?? []).map((b) => (
-                  <option key={b} value={b}>{b}</option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            </div>
-            <div className="relative">
-              <select aria-label="Deal stage" value={filters.stage} onChange={(e) => setFilter("stage", e.target.value)} className={selectCls}>
-                <option value="">All stages</option>
-                {DEAL_STAGES.map((st) => (
-                  <option key={st.value} value={st.value}>{st.label}</option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            </div>
-            <div className="relative">
-              <select aria-label="Called" value={filters.called} onChange={(e) => setFilter("called", e.target.value as CalledFilter)} className={selectCls}>
-                <option value="any">Called or not</option>
-                <option value="not_called">Not called</option>
-                <option value="called">Called</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            </div>
-            <div className="relative">
-              <select aria-label="State" value={filters.state} onChange={(e) => setFilter("state", e.target.value)} className={selectCls}>
-                <option value="">All states</option>
-                {US_STATES.map((st) => (
-                  <option key={st.value} value={st.value}>{st.label}</option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            </div>
-            {filtersActive && (
-              <button onClick={() => setFilters(NO_FILTERS)} className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground px-2">
-                <X className="size-3.5" /> Clear filters
-              </button>
-            )}
+          <div className="mb-3">
+            <FilterMenu
+              fields={filterFields}
+              values={filters as unknown as Record<string, string>}
+              onChange={(key, value) => setFilter(key as keyof Filters, value as never)}
+              onClear={() => setFilters(NO_FILTERS)}
+            />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-3 text-xs text-muted-foreground stat-num">
@@ -581,7 +560,7 @@ function LeadsPage() {
                                   </span>
                                   <span
                                     className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                                      callStatus.isOpenNow ? "bg-emerald-500/15 text-emerald-500" : "bg-muted text-muted-foreground"
+                                      callStatus.isOpenNow ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
                                     }`}
                                   >
                                     {callStatus.isOpenNow ? "Open now" : callStatus.statusLabel}
@@ -610,10 +589,10 @@ function LeadsPage() {
                             }}
                             title={tab === "called" && l.called ? "Undo call — move back to All Leads" : "Go to lead and log a call"}
                             className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 md:px-4 md:py-2 rounded-full border transition-all select-none ${
-                              l.called ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-500" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                              l.called ? "bg-success/10 border-success/30 text-success" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                             }`}
                           >
-                            <span className={`size-2 rounded-full shrink-0 ${l.called ? "bg-emerald-500" : "bg-muted-foreground/40"}`} /> Called
+                            <span className={`size-2 rounded-full shrink-0 ${l.called ? "bg-success" : "bg-muted-foreground/40"}`} /> Called
                           </button>
                           <button
                             onClick={(e) => {
@@ -627,10 +606,10 @@ function LeadsPage() {
                               });
                             }}
                             className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 md:px-4 md:py-2 rounded-full border transition-all ${
-                              l.email_sent ? "bg-blue-500/10 border-blue-500/30 text-blue-400" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
+                              l.email_sent ? "bg-blue-600/10 border-blue-600/30 text-blue-700" : "bg-muted/70 border-border text-muted-foreground hover:text-foreground hover:bg-muted"
                             }`}
                           >
-                            <span className={`size-2 rounded-full shrink-0 ${l.email_sent ? "bg-blue-400" : "bg-muted-foreground/40"}`} /> Emailed
+                            <span className={`size-2 rounded-full shrink-0 ${l.email_sent ? "bg-blue-600" : "bg-muted-foreground/40"}`} /> Emailed
                           </button>
                         </div>
                       </div>

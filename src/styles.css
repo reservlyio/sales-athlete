@@ -35,33 +35,33 @@
   --color-ring: var(--ring);
 }
 
-/* Force dark mode always — sales athlete dashboard */
+/* Reservly design system (light): soft grey ground, white cards, flat purple */
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.16 0.015 250);
-  --foreground: oklch(0.97 0.005 250);
-  --card: oklch(0.21 0.018 250);
-  --card-foreground: oklch(0.97 0.005 250);
-  --popover: oklch(0.21 0.018 250);
-  --popover-foreground: oklch(0.97 0.005 250);
-  --primary: oklch(0.78 0.18 145);              /* electric green */
-  --primary-foreground: oklch(0.14 0.02 145);
-  --secondary: oklch(0.26 0.02 250);
-  --secondary-foreground: oklch(0.97 0.005 250);
-  --muted: oklch(0.26 0.02 250);
-  --muted-foreground: oklch(0.65 0.015 250);
-  --accent: oklch(0.30 0.025 250);
-  --accent-foreground: oklch(0.97 0.005 250);
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(0.98 0.005 0);
-  --success: oklch(0.74 0.16 145);
-  --success-foreground: oklch(0.14 0.02 145);
-  --warning: oklch(0.78 0.16 75);
-  --warning-foreground: oklch(0.16 0.02 75);
-  --streak: oklch(0.72 0.20 45);                /* fire orange */
-  --border: oklch(0.28 0.02 250);
-  --input: oklch(0.26 0.02 250);
-  --ring: oklch(0.78 0.18 145);
+  --radius: 0.75rem;
+  --background: hsl(260 18% 97%);
+  --foreground: hsl(270 5% 8%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(270 5% 8%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(270 5% 8%);
+  --primary: hsl(268 100% 41%);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(268 55% 95%);
+  --secondary-foreground: hsl(268 100% 28%);
+  --muted: hsl(262 16% 93%);
+  --muted-foreground: hsl(270 4% 40%);
+  --accent: hsl(268 55% 95%);
+  --accent-foreground: hsl(268 100% 28%);
+  --destructive: hsl(0 72% 45%);
+  --destructive-foreground: hsl(0 0% 100%);
+  --success: hsl(152 60% 28%);
+  --success-foreground: hsl(0 0% 100%);
+  --warning: hsl(32 90% 38%);
+  --warning-foreground: hsl(0 0% 100%);
+  --streak: hsl(24 90% 45%);
+  --border: hsl(262 18% 88%);
+  --input: hsl(262 18% 88%);
+  --ring: hsl(268 100% 41%);
 }
 
 @layer base {
@@ -69,10 +69,12 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
-    font-feature-settings: "cv02","cv03","cv04","cv11";
+    font-family: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  h1,h2,h3,h4 { letter-spacing: -0.02em; font-weight: 700; }
+  h1,h2,h3,h4 { letter-spacing: -0.035em; font-weight: 700; }
+  ::selection { background: rgba(99, 0, 211, 0.18); }
+  :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 3px; }
 }
 
 /* Sales-athlete utilities */
@@ -90,7 +92,7 @@
   }
   .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, var(--color-primary), oklch(0.85 0.18 130));
+    background: var(--color-primary);
     transition: width 0.4s ease;
   }
   .no-scrollbar {

@@ -609,7 +609,7 @@ function StageChip({ stage, onChange }: { stage: string; onChange: (v: string) =
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full transition-colors ${STAGE_COLOR[stage] ?? "bg-gray-500/15 text-gray-400"}`}
+        className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full transition-colors ${STAGE_COLOR[stage] ?? "bg-muted text-muted-foreground"}`}
       >
         <span className="size-1.5 rounded-full bg-current shrink-0" />
         {STAGE_LABEL[stage] ?? stage}
@@ -621,7 +621,7 @@ function StageChip({ stage, onChange }: { stage: string; onChange: (v: string) =
               key={s.value}
               type="button"
               onClick={() => { onChange(s.value); setOpen(false); }}
-              className={`w-full inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-full transition-colors ${STAGE_COLOR[s.value] ?? "bg-gray-500/15 text-gray-400"} ${stage === s.value ? "ring-1 ring-inset ring-current/50" : "opacity-60 hover:opacity-100"}`}
+              className={`w-full inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-full transition-colors ${STAGE_COLOR[s.value] ?? "bg-muted text-muted-foreground"} ${stage === s.value ? "ring-1 ring-inset ring-current/50" : "opacity-60 hover:opacity-100"}`}
             >
               <span className="size-1.5 rounded-full bg-current shrink-0" />
               {s.label}
