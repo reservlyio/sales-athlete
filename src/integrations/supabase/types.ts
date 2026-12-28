@@ -101,6 +101,7 @@ export type Database = {
       }
       leads: {
         Row: {
+          batch: string | null
           called: boolean
           company: string
           contact_name: string | null
@@ -124,6 +125,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          batch?: string | null
           called?: boolean
           company: string
           contact_name?: string | null
@@ -146,6 +148,7 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          batch?: string | null
           called?: boolean
           company?: string
           contact_name?: string | null

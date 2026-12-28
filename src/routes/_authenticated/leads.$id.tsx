@@ -14,7 +14,7 @@ import { Calendar } from "@/components/ui/calendar";
 
 export const Route = createFileRoute("/_authenticated/leads/$id")({
   head: () => ({ meta: [{ title: "Lead" }] }),
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): { logCall?: "1" } => ({
     logCall: search.logCall === "1" ? "1" as const : undefined,
   }),
   component: LeadDetail,
