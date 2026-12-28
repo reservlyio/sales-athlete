@@ -32,7 +32,7 @@ export function LeadsTable({
   const someSelected = rows.some(({ lead }) => selected.has(lead.id));
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto overscroll-x-contain">
       <table className="w-full min-w-[860px] text-sm">
         <thead className="border-b border-border text-left text-xs font-medium text-muted-foreground [&_th]:whitespace-nowrap [&_th]:font-medium">
           <tr>
@@ -46,7 +46,7 @@ export function LeadsTable({
             <th className="px-2.5 py-3">Company</th>
             <th className="px-2.5 py-3">Contact</th>
             <th className="px-2.5 py-3">Phone</th>
-            <th className="px-2.5 py-3">Email</th>
+            <th className="hidden 2xl:table-cell px-2.5 py-3">Email</th>
             <th className="px-2.5 py-3">Location</th>
             <th className="hidden 2xl:table-cell px-2.5 py-3">Batch</th>
             <th className="px-2.5 py-3">Stage</th>
@@ -81,13 +81,13 @@ export function LeadsTable({
                     onCheckedChange={() => onToggle(l.id)}
                   />
                 </td>
-                <td className="max-w-52 px-2.5 py-3 align-top">
+                <td className="max-w-48 px-2.5 py-3 align-top">
                   <Link to="/leads/$id" params={{ id: l.id }} className="block truncate font-medium hover:text-primary">
                     {l.company}
                   </Link>
                   {tab === "all" && (
                     <div
-                      className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground stat-num"
+                      className="mt-1 flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground stat-num"
                       title={
                         callStatus.source === "address"
                           ? "Time comes from the saved address, not the phone number, so it may be off."
@@ -110,21 +110,21 @@ export function LeadsTable({
                     </div>
                   )}
                 </td>
-                <td className="max-w-32 px-2.5 py-3 align-top">
+                <td className="max-w-28 px-2.5 py-3 align-top">
                   <div className="truncate">{l.contact_name ?? <span className="text-muted-foreground">—</span>}</div>
                   {l.title && <div className="truncate text-xs text-muted-foreground">{l.title}</div>}
                 </td>
                 <td className="px-2.5 py-3 align-top whitespace-nowrap stat-num">
                   {l.phone ? <a href={`tel:${l.phone}`} className="hover:text-primary transition-colors">{formatPhone(l.phone)}</a> : <span className="text-muted-foreground">—</span>}
                 </td>
-                <td className="max-w-32 px-2.5 py-3 align-top">
+                <td className="hidden 2xl:table-cell max-w-40 px-2.5 py-3 align-top">
                   {l.email ? (
                     <a href={`mailto:${l.email}`} className="block truncate hover:text-primary" title={l.email}>{l.email}</a>
                   ) : (
                     <span className="text-muted-foreground">—</span>
                   )}
                 </td>
-                <td className="max-w-36 px-2.5 py-3 align-top">
+                <td className="max-w-32 px-2.5 py-3 align-top">
                   <span className="block truncate" title={l.location ?? undefined}>{l.location ?? "—"}</span>
                 </td>
                 <td className="hidden 2xl:table-cell max-w-40 px-2.5 py-3 align-top">
